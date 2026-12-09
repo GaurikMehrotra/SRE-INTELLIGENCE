@@ -37,6 +37,16 @@ celery_app.conf.update(
     imports=[
         "app.workers.runtime",
         "app.workers.tasks_maintenance",
+        "app.workers.tasks_services",
     ],
-    beat_schedule={},
+    beat_schedule={
+        "refresh-health": {
+            "task": "sentinel.detection.refresh_health",
+            "schedule": float(s.health_snapshot_interval_seconds),
+        },
+        "discover-dependencies": {
+            "task": "sentinel.correlation.discover_dependencies",
+            "schedule": float(s.dependency_discovery_interval_seconds),
+        },
+    },
 )

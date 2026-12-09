@@ -83,6 +83,11 @@ class Settings(BaseSettings):
     # --- sandbox / demo ----------------------------------------------------------------------------
     sandbox_controller_url: str | None = "http://localhost:8095"
     sandbox_controller_token: SecretStr | None = None
+    demo_admin_email: str = "admin@sentinel.dev"
+    demo_admin_password: SecretStr | None = None
+    demo_alertmanager_token: SecretStr | None = None
+    demo_deploy_token: SecretStr | None = None
+    demo_gateway_url: str = "http://localhost:8080"
 
     # --- engines -----------------------------------------------------------------------------------
     detection_interval_seconds: int = 30
