@@ -38,8 +38,14 @@ celery_app.conf.update(
         "app.workers.runtime",
         "app.workers.tasks_maintenance",
         "app.workers.tasks_services",
+        "app.workers.tasks_incidents",
     ],
     beat_schedule={
+        "evaluate-rules": {
+            "task": "sentinel.detection.evaluate_rules",
+            "schedule": float(s.detection_interval_seconds),
+        },
+        "check-escalations": {"task": "sentinel.detection.check_escalations", "schedule": 60.0},
         "refresh-health": {
             "task": "sentinel.detection.refresh_health",
             "schedule": float(s.health_snapshot_interval_seconds),

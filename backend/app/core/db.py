@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any
@@ -140,6 +141,26 @@ def set_session_tenant(session: AsyncSession, org_id: uuid.UUID | None, *, bypas
     session.info["bypass_rls"] = bypass_rls
     session.sync_session.info["org_id"] = org_id
     session.sync_session.info["bypass_rls"] = bypass_rls
+
+
+def after_commit(session: AsyncSession | Session, callback: Callable[[], Any]) -> None:
+    """Run ``callback`` once the current transaction commits (e.g. enqueue a Celery task that reads the rows)."""
+    session.info.setdefault("after_commit", []).append(callback)
+
+
+@event.listens_for(Session, "after_commit")
+def _run_after_commit(session: Session) -> None:
+    for cb in session.info.pop("after_commit", []):
+        try:
+            cb()
+        except Exception:  # pragma: no cover - never break the request on a post-commit hook
+            logging.getLogger(__name__).exception("after_commit_callback_failed")
+
+
+@event.listens_for(Session, "after_soft_rollback")
+def _drop_after_commit(session: Session, previous_transaction: Any) -> None:
+    if previous_transaction.parent is None:
+        session.info.pop("after_commit", None)
 
 
 async def get_db() -> AsyncIterator[AsyncSession]:
