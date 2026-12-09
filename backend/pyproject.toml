@@ -1,0 +1,72 @@
+[project]
+name = "sentinel-backend"
+version = "1.0.0"
+description = "SENTINEL — AI-powered SRE & incident response platform (API + workers)"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "fastapi==0.115.6",
+  "uvicorn[standard]==0.34.0",
+  "pydantic==2.10.4",
+  "pydantic-settings==2.7.1",
+  "email-validator==2.2.0",
+  "sqlalchemy[asyncio]==2.0.36",
+  "asyncpg==0.30.0",
+  "alembic==1.14.0",
+  "redis==5.2.1",
+  "celery[redis]==5.4.0",
+  "kombu==5.4.2",
+  "httpx==0.28.1",
+  "structlog==24.4.0",
+  "argon2-cffi==23.1.0",
+  "pyjwt==2.10.1",
+  "cryptography==44.0.0",
+  "python-multipart==0.0.20",
+  "prometheus-client==0.21.1",
+  "pyyaml==6.0.2",
+  "opentelemetry-api==1.29.0",
+  "opentelemetry-sdk==1.29.0",
+  "opentelemetry-exporter-otlp-proto-http==1.29.0",
+  "opentelemetry-instrumentation-fastapi==0.50b0",
+  "jsonschema==4.23.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest==8.3.4",
+  "pytest-asyncio==0.25.0",
+  "pytest-cov==6.0.0",
+  "respx==0.22.0",
+  "ruff==0.8.4",
+  "mypy==1.14.1",
+  "bandit==1.8.0",
+  "pip-audit==2.7.3",
+  "types-pyyaml==6.0.12.20241230",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
+ignore = ["S101", "B008", "RUF012", "S311", "E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S603", "S608"]
+"alembic/**" = ["E501"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+testpaths = ["tests"]
+markers = [
+  "integration: requires PostgreSQL and Redis (see tests/README.md)",
+]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]

@@ -43,7 +43,7 @@ Permissions are checked in the backend with `require_permission(...)`; the front
 | `teams:manage` | ✓ | ✓ | | | | |
 | `services:read` / `telemetry:read` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `services:write` | ✓ | ✓ | | ✓ | | |
-| `deployments:write` | ✓ | ✓ | | ✓ | ✓ | |
+| `deployments:write` | ✓ | ✓ | ✓ | ✓ | ✓ | |
 | `alerts:read` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `alerts:manage` (ack, resolve, silence) | ✓ | ✓ | ✓ | ✓ | ✓ | |
 | `alert_rules:write` | ✓ | ✓ | ✓ | ✓ | | |
