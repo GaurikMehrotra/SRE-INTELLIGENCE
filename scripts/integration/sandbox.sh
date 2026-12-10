@@ -1,11 +1,12 @@
 #!/bin/sh
 # Usage: sandbox.sh <wall-clock-seconds> <command> [args...]
 # Runs an upstream binary as nobody, without capabilities or inherited environment, with personal and
-# session directories hidden and resource limits applied. Network is restricted by iptables owner rules.
+# session directories hidden and resource limits applied. SANDBOX_HIDE overrides the directories to hide
+# (add any directory holding credentials or unrelated data on your machine). Network is restricted by iptables owner rules.
 set -eu
 secs=$1; shift
 exec unshare --mount --propagation private sh -c '
-  for d in /home /root /tmp/claude-0 /run/secrets /var/run/secrets; do
+  for d in ${SANDBOX_HIDE:-/home /root /run/secrets /var/run/secrets}; do
     [ -d "$d" ] && mount -t tmpfs -o ro,size=1k,mode=0555 none "$d"
   done
   exec "$@"' sandbox \
