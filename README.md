@@ -39,6 +39,31 @@ Remediation runs from a closed action catalogue, requires four-eyes approval, an
 - **Demo environment:** a seven-service shop instrumented with OpenTelemetry, a load generator, and a chaos
   controller with 13 fault scenarios.
 
+## Screenshots
+
+Captured from the integration run in [docs/qa/INTEGRATION.md](docs/qa/INTEGRATION.md): a real partner-API outage,
+detected from Prometheus data, grouped into one incident and correlated across metrics, logs and traces.
+
+| Overview | Incident |
+|---|---|
+| ![Overview](docs/screenshots/overview.png) | ![Incident detail](docs/screenshots/incident-detail.png) |
+| **Correlation: ranked candidate causes with cited evidence** | **Services and health** |
+| ![Correlation](docs/screenshots/incident-correlation.png) | ![Services](docs/screenshots/services.png) |
+
+## Verification
+
+Results as recorded on 2026-12-10 (details in [docs/qa/QA_REPORT.md](docs/qa/QA_REPORT.md)):
+
+- 108 backend tests (unit and integration on PostgreSQL with RLS) and 12 Playwright end-to-end tests pass, the
+  latter including an accessibility and layout sweep of 20 pages at three viewport sizes in both themes.
+- Five chaos scenarios run end to end against real Prometheus, Alertmanager, Loki, Tempo and an OpenTelemetry
+  Collector: detected in 75–136 s, one incident each, remediation only after a second approver. The faulty
+  service was ranked first in 4 of 5 scenarios; the miss and its cause are documented.
+- 16 defects were found and fixed during validation, each with a regression test
+  ([docs/qa/AUDIT.md](docs/qa/AUDIT.md)), along with eight known limitations.
+- CI runs lint, types, tests, the replay evaluation gate, SAST, dependency and secret scans, Terraform validation
+  and image builds.
+
 ## Architecture at a glance
 
 ```mermaid
@@ -139,6 +164,8 @@ BACKEND_URL=http://localhost:8000 npm run dev                                   
 | Data retention | [docs/operations/DATA_RETENTION.md](docs/operations/DATA_RETENTION.md) |
 | Evaluation dataset | [evaluation/README.md](evaluation/README.md) |
 | Handover status and known limitations | [docs/HANDOVER.md](docs/HANDOVER.md) |
+| QA report, audit, integration run, performance | [QA_REPORT.md](docs/qa/QA_REPORT.md), [AUDIT.md](docs/qa/AUDIT.md), [INTEGRATION.md](docs/qa/INTEGRATION.md), [PERFORMANCE.md](docs/qa/PERFORMANCE.md) |
+| Project overview, demo script, design trade-offs | [docs/PORTFOLIO.md](docs/PORTFOLIO.md) |
 
 ## Repository layout
 
@@ -148,7 +175,8 @@ frontend/           Next.js console, generated API types, Playwright specs (e2e/
 demo/               Demo shop services, load generator, chaos/sandbox controller
 evaluation/         Versioned evaluation scenarios (datasets/v1) and generator
 infra/              Observability configs, Postgres init, Caddy, Terraform (modules + environments/demo)
-scripts/            Secrets generation, production start, backup/restore, quality gates, doc generators
+scripts/            Secrets generation, production start, backup/restore, quality gates, doc generators,
+                    integration harness (scripts/integration) and scenario driver
 docs/               Product, architecture, API, security, AI, deployment, operations
 docker-compose.yml  Full local/demo stack;  docker-compose.prod.yml: production overlay
 ```
