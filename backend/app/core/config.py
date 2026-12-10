@@ -100,6 +100,7 @@ class Settings(BaseSettings):
 
     # --- rate limits (defaults, per minute) ----------------------------------------------------------
     rate_limit_login_per_ip: int = 20
+    rate_limit_register_per_ip: int = 10
     rate_limit_default_per_user: int = 600
     rate_limit_ai_per_user: int = 20
 

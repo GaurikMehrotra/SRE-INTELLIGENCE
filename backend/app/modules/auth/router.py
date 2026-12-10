@@ -72,7 +72,9 @@ def clear_auth_cookies(response: Response) -> None:
 @router.post("/register", response_model=MeOut, status_code=201)
 async def register(body: RegisterIn, request: Request, response: Response, db: DB) -> MeOut:
     meta = request_meta(request)
-    await ratelimit.enforce(f"register:{meta.ip}", 10, 3600, "registrations")
+    await ratelimit.enforce(
+        f"register:{meta.ip}", get_settings().rate_limit_register_per_ip, 3600, "registrations"
+    )
     user = await service.register(db, body.email, body.password, body.full_name, meta)
     if not get_settings().require_email_verification:
         access, refresh, _ = await service.create_session(db, user, meta)

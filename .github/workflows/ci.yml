@@ -104,11 +104,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: cp .env.example .env && docker compose up -d --build --wait api frontend
+      - run: cp .env.example .env && sed -i 's/^SENTINEL_RATE_LIMIT_REGISTER_PER_IP=.*/SENTINEL_RATE_LIMIT_REGISTER_PER_IP=1000/' .env && docker compose up -d --build --wait api frontend
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
       - run: cd frontend && npm ci && npx playwright install --with-deps chromium && npx playwright test --trace off
+        env:
+          E2E_BASE_URL: http://localhost:3000
       - if: always()
         run: docker compose logs --no-color > compose.log
       - if: always()
