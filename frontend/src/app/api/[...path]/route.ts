@@ -47,8 +47,9 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
   const fwd = req.headers.get("x-forwarded-for");
   const clientIp = fwd?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "";
   if (clientIp) headers.set("x-forwarded-for", clientIp);
-  headers.set("x-forwarded-proto", req.nextUrl.protocol.replace(":", ""));
-  headers.set("x-forwarded-host", req.headers.get("host") ?? "");
+  // Keep what the TLS-terminating reverse proxy (e.g. Caddy) reported, if anything.
+  headers.set("x-forwarded-proto", req.headers.get("x-forwarded-proto") ?? req.nextUrl.protocol.replace(":", ""));
+  headers.set("x-forwarded-host", req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "");
 
   const hasBody = !["GET", "HEAD"].includes(req.method);
   let upstream: Response;
