@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "SENTINEL — AI-powered SRE & incident response platform (API + workers)"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-  "fastapi==0.115.6",
+  "fastapi==0.166.0",
   "uvicorn[standard]==0.34.0",
   "pydantic==2.10.4",
   "pydantic-settings==2.7.1",
@@ -18,15 +18,15 @@ dependencies = [
   "httpx==0.28.1",
   "structlog==24.4.0",
   "argon2-cffi==23.1.0",
-  "pyjwt==2.10.1",
-  "cryptography==44.0.0",
-  "python-multipart==0.0.20",
+  "pyjwt==2.15.1",
+  "cryptography==51.0.1",
+  "python-multipart==0.0.34",
   "prometheus-client==0.21.1",
   "pyyaml==6.0.2",
-  "opentelemetry-api==1.29.0",
-  "opentelemetry-sdk==1.29.0",
-  "opentelemetry-exporter-otlp-proto-http==1.29.0",
-  "opentelemetry-instrumentation-fastapi==0.50b0",
+  "opentelemetry-api==1.46.1",
+  "opentelemetry-sdk==1.46.1",
+  "opentelemetry-exporter-otlp-proto-http==1.46.1",
+  "opentelemetry-instrumentation-fastapi==0.67b1",
   "jsonschema==4.23.0",
 ]
 
