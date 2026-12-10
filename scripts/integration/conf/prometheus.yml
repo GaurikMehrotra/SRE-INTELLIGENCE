@@ -1,0 +1,52 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: sentinel-local
+
+rule_files:
+  - /tmp/sentinel-obs/conf/rules/*.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["127.0.0.1:9093"]
+
+scrape_configs:
+  # Demo environment (tenant "demo"). `service` and `sentinel_tenant` are target labels so that both
+  # application and process metrics carry them.
+  - job_name: demo-services
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["127.0.0.1:8080"]
+        labels: {service: api-gateway, sentinel_tenant: demo}
+      - targets: ["127.0.0.1:8081"]
+        labels: {service: user-service, sentinel_tenant: demo}
+      - targets: ["127.0.0.1:8082"]
+        labels: {service: order-service, sentinel_tenant: demo}
+      - targets: ["127.0.0.1:8083"]
+        labels: {service: payment-service, sentinel_tenant: demo}
+      - targets: ["127.0.0.1:8084"]
+        labels: {service: inventory-service, sentinel_tenant: demo}
+      - targets: ["127.0.0.1:8085"]
+        labels: {service: notification-service, sentinel_tenant: demo}
+      - targets: ["127.0.0.1:8086"]
+        labels: {service: partner-api, sentinel_tenant: demo}
+
+  # SENTINEL platform self-monitoring (separate tenant, never visible to customer orgs).
+  - job_name: sentinel-platform
+    static_configs:
+      - targets: ["127.0.0.1:8000"]
+        labels: {service: sentinel-api, sentinel_tenant: sentinel-platform}
+
+  - job_name: sentinel-workers
+    static_configs:
+      - targets: ["127.0.0.1:9100"]
+        labels: {service: sentinel-worker-core, sentinel_tenant: sentinel-platform}
+
+  - job_name: observability-stack
+    static_configs:
+      - targets: ["127.0.0.1:9090"]
+        labels: {service: prometheus, sentinel_tenant: sentinel-platform}
+      - targets: ["127.0.0.1:8888"]
+        labels: {service: otel-collector, sentinel_tenant: sentinel-platform}

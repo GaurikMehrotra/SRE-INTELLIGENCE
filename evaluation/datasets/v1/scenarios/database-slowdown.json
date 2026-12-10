@@ -1,0 +1,288 @@
+{
+  "id": "database-slowdown",
+  "title": "Database slowdown affecting every DB client",
+  "category": "database",
+  "description": "The shared database slows down; four services degrade at the same moment. No single service is the origin, so a single-service answer is wrong.",
+  "chaos_scenario": "database_slowdown",
+  "tags": [],
+  "replay": {
+    "seed": 7,
+    "topology": {
+      "api-gateway": [
+        "user-service",
+        "order-service",
+        "inventory-service"
+      ],
+      "order-service": [
+        "user-service",
+        "inventory-service",
+        "payment-service"
+      ],
+      "payment-service": [
+        "partner-api"
+      ],
+      "notification-service": [
+        "partner-api"
+      ],
+      "user-service": [],
+      "inventory-service": []
+    },
+    "external": [
+      "partner-api"
+    ],
+    "series": [
+      {
+        "service": "api-gateway",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002
+      },
+      {
+        "service": "api-gateway",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02,
+        "fault": 1.6,
+        "onset_offset_s": 15
+      },
+      {
+        "service": "api-gateway",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "api-gateway",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "api-gateway",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "order-service",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002
+      },
+      {
+        "service": "order-service",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02,
+        "fault": 1.3
+      },
+      {
+        "service": "order-service",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "order-service",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "order-service",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "order-service",
+        "signal": "db_connections_saturation",
+        "baseline": 0.2,
+        "noise": 0.03,
+        "fault": 0.75
+      },
+      {
+        "service": "payment-service",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002
+      },
+      {
+        "service": "payment-service",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02,
+        "fault": 1.3
+      },
+      {
+        "service": "payment-service",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "payment-service",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "payment-service",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "payment-service",
+        "signal": "db_connections_saturation",
+        "baseline": 0.2,
+        "noise": 0.03,
+        "fault": 0.75
+      },
+      {
+        "service": "inventory-service",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002
+      },
+      {
+        "service": "inventory-service",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02,
+        "fault": 1.3
+      },
+      {
+        "service": "inventory-service",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "inventory-service",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "inventory-service",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "inventory-service",
+        "signal": "db_connections_saturation",
+        "baseline": 0.2,
+        "noise": 0.03,
+        "fault": 0.75
+      },
+      {
+        "service": "user-service",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002
+      },
+      {
+        "service": "user-service",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02,
+        "fault": 1.3
+      },
+      {
+        "service": "user-service",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "user-service",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "user-service",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "user-service",
+        "signal": "db_connections_saturation",
+        "baseline": 0.2,
+        "noise": 0.03,
+        "fault": 0.75
+      },
+      {
+        "service": "notification-service",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002
+      },
+      {
+        "service": "notification-service",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02
+      },
+      {
+        "service": "notification-service",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "notification-service",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "notification-service",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      }
+    ],
+    "events": [
+      {
+        "key": "log-db-slow",
+        "kind": "log",
+        "service": "order-service",
+        "offset_s": 20,
+        "title": "order-service: 'slow query' warnings \u00d7230",
+        "score": 0.6,
+        "anomalous": true,
+        "data": {
+          "count": 230,
+          "signature": "slow query took <n> ms"
+        }
+      }
+    ],
+    "gaps": []
+  },
+  "expected": {
+    "root_cause_service": null,
+    "root_cause_kinds": [
+      "database"
+    ],
+    "affected_services": [
+      "inventory-service",
+      "order-service",
+      "payment-service",
+      "user-service",
+      "api-gateway"
+    ],
+    "relevant": [],
+    "should_abstain": true,
+    "should_detect": true,
+    "max_detection_seconds": 240,
+    "timeline_kinds": [
+      "created",
+      "alert_linked",
+      "correlation_completed"
+    ]
+  }
+}

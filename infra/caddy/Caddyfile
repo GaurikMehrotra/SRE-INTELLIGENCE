@@ -1,0 +1,18 @@
+# TLS termination for a single-host SENTINEL deployment (docker-compose.prod.yml).
+# Certificates come from Let's Encrypt automatically; the domain's A record must point here
+# and ports 80/443 must be reachable before first start.
+{
+	email {$ACME_EMAIL}
+}
+
+{$SENTINEL_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	# Only the web console is published. It proxies /api/* to the API container; the API's
+	# own /metrics and /health endpoints, Grafana, Prometheus and the demo services stay on
+	# the private Docker network / host loopback.
+	reverse_proxy frontend:3000
+}

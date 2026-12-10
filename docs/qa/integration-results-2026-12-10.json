@@ -1,0 +1,1478 @@
+[
+ {
+  "scenario": "downstream_api_outage",
+  "expected_service": "partner-api",
+  "steps": {
+   "fault_injected": {
+    "at": "2026-12-10T11:17:13+00:00",
+    "status": 200,
+    "body": {
+     "scenario": "downstream_api_outage",
+     "applied": [
+      {
+       "service": "partner-api",
+       "fault": {
+        "type": "outage",
+        "params": {},
+        "started_at": 1796901433.6928859,
+        "expires_at": 1796902333.6928864,
+        "remaining_seconds": 899
+       }
+      }
+     ]
+    }
+   },
+   "alerts": [
+    {
+     "title": "Low availability \u2014 api-gateway: Availability 66.9% < 95.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "api-gateway",
+     "signal": "availability",
+     "value": 0.6691298690176612,
+     "threshold": 0.95,
+     "received_at": "2026-12-10T11:18:53.569488Z",
+     "incident_number": 16
+    },
+    {
+     "title": "Dependency failures \u2014 api-gateway \u2192 order-service: Dependency error rate 100.0% > 20.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "api-gateway",
+     "signal": "dependency_error_rate",
+     "value": 1.0,
+     "threshold": 0.2,
+     "received_at": "2026-12-10T11:18:53.560528Z",
+     "incident_number": 16
+    },
+    {
+     "title": "High error rate \u2014 api-gateway: Error rate 41.5% > 5.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "api-gateway",
+     "signal": "error_rate",
+     "value": 0.41494845360824745,
+     "threshold": 0.05,
+     "received_at": "2026-12-10T11:18:53.552007Z",
+     "incident_number": 16
+    },
+    {
+     "title": "Low availability \u2014 order-service: Availability 13.7% < 95.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "order-service",
+     "signal": "availability",
+     "value": 0.13655925581345452,
+     "threshold": 0.95,
+     "received_at": "2026-12-10T11:18:53.542129Z",
+     "incident_number": 16
+    },
+    {
+     "title": "Dependency failures \u2014 order-service \u2192 payment-service: Dependency error rate 100.0% > 20.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "order-service",
+     "signal": "dependency_error_rate",
+     "value": 1.0,
+     "threshold": 0.2,
+     "received_at": "2026-12-10T11:18:53.532261Z",
+     "incident_number": 16
+    },
+    {
+     "title": "High error rate \u2014 order-service: Error rate 100.0% > 5.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "order-service",
+     "signal": "error_rate",
+     "value": 1.0,
+     "threshold": 0.05,
+     "received_at": "2026-12-10T11:18:53.522327Z",
+     "incident_number": 16
+    },
+    {
+     "title": "Low availability \u2014 payment-service: Availability 14.8% < 95.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "payment-service",
+     "signal": "availability",
+     "value": 0.14832670311444418,
+     "threshold": 0.95,
+     "received_at": "2026-12-10T11:18:53.512326Z",
+     "incident_number": 16
+    },
+    {
+     "title": "Dependency failures \u2014 payment-service \u2192 partner-api: Dependency error rate 100.0% > 20.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "payment-service",
+     "signal": "dependency_error_rate",
+     "value": 1.0,
+     "threshold": 0.2,
+     "received_at": "2026-12-10T11:18:53.500440Z",
+     "incident_number": 16
+    },
+    {
+     "title": "High error rate \u2014 payment-service: Error rate 100.0% > 5.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "payment-service",
+     "signal": "error_rate",
+     "value": 1.0,
+     "threshold": 0.05,
+     "received_at": "2026-12-10T11:18:53.437769Z",
+     "incident_number": 16
+    }
+   ],
+   "incident": {
+    "opened": true,
+    "seconds_from_fault": 101,
+    "title": "High error rate \u2014 payment-service: Error rate 100.0% > 5.0%",
+    "severity": "SEV-1",
+    "impacted_services": [
+     "payment-service",
+     "api-gateway",
+     "order-service"
+    ]
+   },
+   "correlation": {
+    "status": "succeeded",
+    "duration_ms": 256,
+    "services_considered": [
+     "payment-service",
+     "api-gateway",
+     "order-service",
+     "demo-db",
+     "partner-api",
+     "inventory-service",
+     "user-service",
+     "demo-redis",
+     "notification-service"
+    ],
+    "candidate_causes": [
+     {
+      "service": "partner-api",
+      "kind": "external",
+      "score": 0.5
+     },
+     {
+      "service": "payment-service",
+      "kind": "deployment",
+      "score": 0.427
+     },
+     {
+      "service": "order-service",
+      "kind": "dependency",
+      "score": 0.273
+     },
+     {
+      "service": "api-gateway",
+      "kind": "errors",
+      "score": 0.249
+     }
+    ],
+    "gaps": [
+     "logs_truncated"
+    ],
+    "evidence_by_kind": {
+     "alert": 9,
+     "deployment": 3,
+     "metric": 6,
+     "log": 8,
+     "trace": 5
+    },
+    "deployments_in_window": [
+     "payment-service 2.2.9 \u2192 2.3.0 (succeeded)",
+     "payment-service 2.3.0 \u2192 2.2.9 (succeeded)",
+     "payment-service 2.2.9 \u2192 2.2.9 (succeeded)"
+    ],
+    "correlation_keys": [
+     "candidate_causes",
+     "contradictions",
+     "duration_ms",
+     "error",
+     "finished_at",
+     "gaps",
+     "id",
+     "incident_id",
+     "onset_at",
+     "requested_by",
+     "services_considered",
+     "started_at",
+     "stats",
+     "status",
+     "sufficiency",
+     "timeline",
+     "trigger",
+     "window_end",
+     "window_start"
+    ],
+    "top_candidate": "partner-api",
+    "fault_service_ranked_first": true
+   },
+   "ai_analysis": {
+    "request_status": 202,
+    "status": "disabled",
+    "provider": "none",
+    "abstained": false,
+    "abstain_reason": null,
+    "error_code": null,
+    "citations": 0,
+    "validation_issues": []
+   },
+   "diagnostic": {
+    "http": 201,
+    "action_type": "check_service_health",
+    "category": "diagnostic",
+    "mode": "read_only",
+    "risk_level": "none",
+    "status": "succeeded",
+    "error": null,
+    "result_keys": [
+     "dependencies",
+     "evaluated_at",
+     "name",
+     "reasons",
+     "service_id",
+     "signals",
+     "status",
+     "telemetry_available"
+    ],
+    "result_excerpt": "{\"name\": \"partner-api\", \"status\": \"down\", \"reasons\": [\"Error rate 94% \\u2265 50%\"], \"signals\": {\"up\": 1.0, \"cpu_usage\": 0.009454545454545455, \"error_rate\": 0.9416396521670631, \"latency_p50\": 0.003295982973343263, \"latency_p95\": 0.0480603448"
+   },
+   "remediation": {
+    "http": 201,
+    "proposed": {
+     "action_type": "clear_fault",
+     "category": "remediation",
+     "mode": "sandbox",
+     "risk_level": "low",
+     "status": "pending_approval",
+     "error": null,
+     "result_keys": [],
+     "result_excerpt": "{}"
+    },
+    "after_10s_without_approval": {
+     "action_type": "clear_fault",
+     "category": "remediation",
+     "mode": "sandbox",
+     "risk_level": "low",
+     "status": "pending_approval",
+     "error": null,
+     "result_keys": [],
+     "result_excerpt": "{}"
+    },
+    "self_approval": {
+     "http": 403,
+     "code": "self_approval"
+    },
+    "approve_http": 200,
+    "approve_error": null,
+    "final": {
+     "action_type": "clear_fault",
+     "category": "remediation",
+     "mode": "sandbox",
+     "risk_level": "low",
+     "status": "succeeded",
+     "error": null,
+     "result_keys": [
+      "remaining_faults",
+      "result",
+      "service"
+     ],
+     "result_excerpt": "{\"result\": \"cleared\", \"service\": \"partner-api\", \"remaining_faults\": []}"
+    }
+   },
+   "fault_stopped": {
+    "at": "2026-12-10T11:19:09+00:00",
+    "status": 200,
+    "body": {
+     "status": "cleared"
+    }
+   },
+   "status_changes": [
+    {
+     "investigating": 200
+    },
+    {
+     "identified": 200
+    },
+    {
+     "monitoring": 200
+    },
+    {
+     "resolved": 200
+    }
+   ],
+   "postmortem": {
+    "http": 201,
+    "status": "draft",
+    "timeline_items": 28,
+    "sections_filled": [
+     "author_id",
+     "created_at",
+     "id",
+     "impact",
+     "incident_id",
+     "incident_severity",
+     "resolution",
+     "status",
+     "summary",
+     "title",
+     "updated_at"
+    ]
+   },
+   "timeline_event_types": {
+    "impact_started": 1,
+    "alert_linked": 9,
+    "created": 1,
+    "correlation_completed": 1,
+    "diagnostic_run": 1,
+    "action_proposed": 1,
+    "action_approved": 1,
+    "action_executed": 1,
+    "status_changed": 4,
+    "postmortem_created": 1
+   }
+  },
+  "incident_id": "bade664f-0f86-4927-a7d3-071a3af54fbf",
+  "result": "completed"
+ },
+ {
+  "scenario": "database_slowdown",
+  "expected_service": "order-service",
+  "steps": {
+   "fault_injected": {
+    "at": "2026-12-10T11:23:50+00:00",
+    "status": 200,
+    "body": {
+     "scenario": "database_slowdown",
+     "applied": [
+      {
+       "service": "order-service",
+       "fault": {
+        "type": "db_slowdown",
+        "params": {
+         "delay_ms": 900
+        },
+        "started_at": 1796901830.4512074,
+        "expires_at": 1796902730.4512076,
+        "remaining_seconds": 899
+       }
+      },
+      {
+       "service": "inventory-service",
+       "fault": {
+        "type": "db_slowdown",
+        "params": {
+         "delay_ms": 900
+        },
+        "started_at": 1796901830.4893422,
+        "expires_at": 1796902730.4893422,
+        "remaining_seconds": 899
+       }
+      },
+      {
+       "service": "payment-service",
+       "fault": {
+        "type": "db_slowdown",
+        "params": {
+         "delay_ms": 900
+        },
+        "started_at": 1796901830.5271592,
+        "expires_at": 1796902730.5271595,
+        "remaining_seconds": 899
+       }
+      },
+      {
+       "service": "user-service",
+       "fault": {
+        "type": "db_slowdown",
+        "params": {
+         "delay_ms": 900
+        },
+        "started_at": 1796901830.5641322,
+        "expires_at": 1796902730.5641322,
+        "remaining_seconds": 899
+       }
+      }
+     ]
+    }
+   },
+   "alerts": [
+    {
+     "title": "Low availability \u2014 api-gateway: Availability 64.1% < 95.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "api-gateway",
+     "signal": "availability",
+     "value": 0.6414027149321267,
+     "threshold": 0.95,
+     "received_at": "2026-12-10T11:25:53.528545Z",
+     "incident_number": 18
+    },
+    {
+     "title": "Dependency failures \u2014 api-gateway \u2192 order-service: Dependency error rate 100.0% > 20.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "api-gateway",
+     "signal": "dependency_error_rate",
+     "value": 1.0,
+     "threshold": 0.2,
+     "received_at": "2026-12-10T11:25:53.517970Z",
+     "incident_number": 18
+    },
+    {
+     "title": "Very slow responses (p99) \u2014 api-gateway: Latency p99 4.94 s > 3.00 s",
+     "severity": "SEV-2",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "api-gateway",
+     "signal": "latency_p99",
+     "value": 4.94062015503876,
+     "threshold": 3.0,
+     "received_at": "2026-12-10T11:25:53.506588Z",
+     "incident_number": 18
+    },
+    {
+     "title": "High error rate \u2014 api-gateway: Error rate 33.7% > 5.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "api-gateway",
+     "signal": "error_rate",
+     "value": 0.3368146214099217,
+     "threshold": 0.05,
+     "received_at": "2026-12-10T11:25:53.495547Z",
+     "incident_number": 18
+    },
+    {
+     "title": "Slow responses (p95) \u2014 api-gateway: Latency p95 4.70 s > 1.00 s",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "api-gateway",
+     "signal": "latency_p95",
+     "value": 4.703100775193798,
+     "threshold": 1.0,
+     "received_at": "2026-12-10T11:25:53.484976Z",
+     "incident_number": 18
+    },
+    {
+     "title": "Very slow responses (p99) \u2014 order-service: Latency p99 4.98 s > 3.00 s",
+     "severity": "SEV-2",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "order-service",
+     "signal": "latency_p99",
+     "value": 4.9799999999999995,
+     "threshold": 3.0,
+     "received_at": "2026-12-10T11:25:53.475374Z",
+     "incident_number": 18
+    },
+    {
+     "title": "Slow responses (p95) \u2014 order-service: Latency p95 4.90 s > 1.00 s",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "order-service",
+     "signal": "latency_p95",
+     "value": 4.8999999999999995,
+     "threshold": 1.0,
+     "received_at": "2026-12-10T11:25:53.437262Z",
+     "incident_number": 18
+    }
+   ],
+   "incident": {
+    "opened": true,
+    "seconds_from_fault": 126,
+    "title": "Slow responses (p95) \u2014 order-service: Latency p95 4.90 s > 1.00 s",
+    "severity": "SEV-1",
+    "impacted_services": [
+     "order-service",
+     "api-gateway"
+    ]
+   },
+   "correlation": {
+    "status": "succeeded",
+    "duration_ms": 289,
+    "services_considered": [
+     "order-service",
+     "api-gateway",
+     "demo-db",
+     "demo-redis",
+     "inventory-service",
+     "notification-service",
+     "payment-service",
+     "user-service",
+     "partner-api"
+    ],
+    "candidate_causes": [
+     {
+      "service": "payment-service",
+      "kind": "deployment",
+      "score": 0.603
+     },
+     {
+      "service": "inventory-service",
+      "kind": "latency",
+      "score": 0.453
+     },
+     {
+      "service": "order-service",
+      "kind": "latency",
+      "score": 0.354
+     },
+     {
+      "service": "user-service",
+      "kind": "latency",
+      "score": 0.302
+     },
+     {
+      "service": "api-gateway",
+      "kind": "errors",
+      "score": 0.259
+     }
+    ],
+    "gaps": [
+     "logs_truncated"
+    ],
+    "evidence_by_kind": {
+     "alert": 7,
+     "deployment": 3,
+     "metric": 7,
+     "log": 2,
+     "trace": 5
+    },
+    "deployments_in_window": [
+     "payment-service 2.2.9 \u2192 2.3.0 (succeeded)",
+     "payment-service 2.3.0 \u2192 2.2.9 (succeeded)",
+     "payment-service 2.2.9 \u2192 2.2.9 (succeeded)"
+    ],
+    "correlation_keys": [
+     "candidate_causes",
+     "contradictions",
+     "duration_ms",
+     "error",
+     "finished_at",
+     "gaps",
+     "id",
+     "incident_id",
+     "onset_at",
+     "requested_by",
+     "services_considered",
+     "started_at",
+     "stats",
+     "status",
+     "sufficiency",
+     "timeline",
+     "trigger",
+     "window_end",
+     "window_start"
+    ],
+    "top_candidate": "payment-service",
+    "fault_service_ranked_first": false
+   },
+   "ai_analysis": {
+    "request_status": 202,
+    "status": "disabled",
+    "provider": "none",
+    "abstained": false,
+    "abstain_reason": null,
+    "error_code": null,
+    "citations": 0,
+    "validation_issues": []
+   },
+   "diagnostic": {
+    "http": 201,
+    "action_type": "check_service_health",
+    "category": "diagnostic",
+    "mode": "read_only",
+    "risk_level": "none",
+    "status": "succeeded",
+    "error": null,
+    "result_keys": [
+     "dependencies",
+     "evaluated_at",
+     "name",
+     "reasons",
+     "service_id",
+     "signals",
+     "status",
+     "telemetry_available"
+    ],
+    "result_excerpt": "{\"name\": \"order-service\", \"status\": \"degraded\", \"reasons\": [\"p95 latency 4.90s > 1.0s\"], \"signals\": {\"up\": 1.0, \"cpu_usage\": 0.035999999999999976, \"error_rate\": 0.0, \"latency_p50\": 4.0, \"latency_p95\": 4.9, \"latency_p99\": 4.98, \"queue_depth\""
+   },
+   "remediation": {
+    "http": 201,
+    "proposed": {
+     "action_type": "clear_fault",
+     "category": "remediation",
+     "mode": "sandbox",
+     "risk_level": "low",
+     "status": "pending_approval",
+     "error": null,
+     "result_keys": [],
+     "result_excerpt": "{}"
+    },
+    "after_10s_without_approval": {
+     "action_type": "clear_fault",
+     "category": "remediation",
+     "mode": "sandbox",
+     "risk_level": "low",
+     "status": "pending_approval",
+     "error": null,
+     "result_keys": [],
+     "result_excerpt": "{}"
+    },
+    "self_approval": {
+     "http": 403,
+     "code": "self_approval"
+    },
+    "approve_http": 200,
+    "approve_error": null,
+    "final": {
+     "action_type": "clear_fault",
+     "category": "remediation",
+     "mode": "sandbox",
+     "risk_level": "low",
+     "status": "succeeded",
+     "error": null,
+     "result_keys": [
+      "remaining_faults",
+      "result",
+      "service"
+     ],
+     "result_excerpt": "{\"result\": \"cleared\", \"service\": \"order-service\", \"remaining_faults\": []}"
+    }
+   },
+   "fault_stopped": {
+    "at": "2026-12-10T11:26:11+00:00",
+    "status": 200,
+    "body": {
+     "status": "cleared"
+    }
+   },
+   "status_changes": [
+    {
+     "investigating": 200
+    },
+    {
+     "identified": 200
+    },
+    {
+     "monitoring": 200
+    },
+    {
+     "resolved": 200
+    }
+   ],
+   "postmortem": {
+    "http": 201,
+    "status": "draft",
+    "timeline_items": 27,
+    "sections_filled": [
+     "author_id",
+     "created_at",
+     "id",
+     "impact",
+     "incident_id",
+     "incident_severity",
+     "resolution",
+     "status",
+     "summary",
+     "title",
+     "updated_at"
+    ]
+   },
+   "timeline_event_types": {
+    "impact_started": 1,
+    "alert_linked": 7,
+    "created": 1,
+    "correlation_completed": 1,
+    "diagnostic_run": 1,
+    "action_proposed": 1,
+    "action_approved": 1,
+    "action_executed": 1,
+    "status_changed": 4,
+    "postmortem_created": 1
+   }
+  },
+  "incident_id": "37c1186e-949c-4af8-8848-0211bbb185bc",
+  "result": "completed"
+ },
+ {
+  "scenario": "memory_pressure",
+  "expected_service": "user-service",
+  "steps": {
+   "fault_injected": {
+    "at": "2026-12-10T11:30:12+00:00",
+    "status": 200,
+    "body": {
+     "scenario": "memory_pressure",
+     "applied": [
+      {
+       "service": "user-service",
+       "fault": {
+        "type": "memory_pressure",
+        "params": {
+         "target_ratio": 0.9
+        },
+        "started_at": 1796902212.2446697,
+        "expires_at": 1796903112.2446702,
+        "remaining_seconds": 899
+       }
+      }
+     ]
+    }
+   },
+   "alerts": [
+    {
+     "title": "Memory pressure \u2014 user-service: Memory utilization 89.9% > 85.0%",
+     "severity": "SEV-3",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "user-service",
+     "signal": "memory_utilization",
+     "value": 0.8987274169921875,
+     "threshold": 0.85,
+     "received_at": "2026-12-10T11:31:23.439099Z",
+     "incident_number": 20
+    }
+   ],
+   "incident": {
+    "opened": true,
+    "seconds_from_fault": 75,
+    "title": "Memory pressure \u2014 user-service: Memory utilization 89.9% > 85.0%",
+    "severity": "SEV-3",
+    "impacted_services": [
+     "user-service"
+    ]
+   },
+   "correlation": {
+    "status": "succeeded",
+    "duration_ms": 144,
+    "services_considered": [
+     "user-service",
+     "demo-db",
+     "api-gateway",
+     "order-service"
+    ],
+    "candidate_causes": [
+     {
+      "service": "user-service",
+      "kind": "resource",
+      "score": 0.536
+     }
+    ],
+    "gaps": [
+     "no_error_traces"
+    ],
+    "evidence_by_kind": {
+     "alert": 1,
+     "metric": 1,
+     "log": 2
+    },
+    "deployments_in_window": [],
+    "correlation_keys": [
+     "candidate_causes",
+     "contradictions",
+     "duration_ms",
+     "error",
+     "finished_at",
+     "gaps",
+     "id",
+     "incident_id",
+     "onset_at",
+     "requested_by",
+     "services_considered",
+     "started_at",
+     "stats",
+     "status",
+     "sufficiency",
+     "timeline",
+     "trigger",
+     "window_end",
+     "window_start"
+    ],
+    "top_candidate": "user-service",
+    "fault_service_ranked_first": true
+   },
+   "ai_analysis": {
+    "request_status": 202,
+    "status": "disabled",
+    "provider": "none",
+    "abstained": false,
+    "abstain_reason": null,
+    "error_code": null,
+    "citations": 0,
+    "validation_issues": []
+   },
+   "diagnostic": {
+    "http": 201,
+    "action_type": "check_service_health",
+    "category": "diagnostic",
+    "mode": "read_only",
+    "risk_level": "none",
+    "status": "succeeded",
+    "error": null,
+    "result_keys": [
+     "dependencies",
+     "evaluated_at",
+     "name",
+     "reasons",
+     "service_id",
+     "signals",
+     "status",
+     "telemetry_available"
+    ],
+    "result_excerpt": "{\"name\": \"user-service\", \"status\": \"degraded\", \"reasons\": [\"Memory 90% of limit\"], \"signals\": {\"up\": 1.0, \"cpu_usage\": 0.01054545454545453, \"error_rate\": null, \"latency_p50\": 0.0025, \"latency_p95\": 0.00475, \"latency_p99\": 0.00495, \"queue_de"
+   },
+   "remediation": {
+    "http": 201,
+    "proposed": {
+     "action_type": "restart_service",
+     "category": "remediation",
+     "mode": "sandbox",
+     "risk_level": "medium",
+     "status": "pending_approval",
+     "error": null,
+     "result_keys": [],
+     "result_excerpt": "{}"
+    },
+    "after_10s_without_approval": {
+     "action_type": "restart_service",
+     "category": "remediation",
+     "mode": "sandbox",
+     "risk_level": "medium",
+     "status": "pending_approval",
+     "error": null,
+     "result_keys": [],
+     "result_excerpt": "{}"
+    },
+    "self_approval": {
+     "http": 403,
+     "code": "self_approval"
+    },
+    "approve_http": 200,
+    "approve_error": null,
+    "final": {
+     "action_type": "restart_service",
+     "category": "remediation",
+     "mode": "sandbox",
+     "risk_level": "medium",
+     "status": "succeeded",
+     "error": null,
+     "result_keys": [
+      "remaining_faults",
+      "result",
+      "service"
+     ],
+     "result_excerpt": "{\"result\": \"restarted\", \"service\": \"user-service\", \"remaining_faults\": []}"
+    }
+   },
+   "fault_stopped": {
+    "at": "2026-12-10T11:31:42+00:00",
+    "status": 200,
+    "body": {
+     "status": "cleared"
+    }
+   },
+   "status_changes": [
+    {
+     "investigating": 200
+    },
+    {
+     "identified": 200
+    },
+    {
+     "monitoring": 200
+    },
+    {
+     "resolved": 200
+    }
+   ],
+   "postmortem": {
+    "http": 201,
+    "status": "draft",
+    "timeline_items": 12,
+    "sections_filled": [
+     "author_id",
+     "created_at",
+     "id",
+     "impact",
+     "incident_id",
+     "incident_severity",
+     "resolution",
+     "status",
+     "summary",
+     "title",
+     "updated_at"
+    ]
+   },
+   "timeline_event_types": {
+    "impact_started": 1,
+    "alert_linked": 1,
+    "created": 1,
+    "correlation_completed": 1,
+    "diagnostic_run": 1,
+    "action_proposed": 1,
+    "action_approved": 1,
+    "action_executed": 1,
+    "status_changed": 4,
+    "postmortem_created": 1
+   }
+  },
+  "incident_id": "3d38f54e-25ea-4066-8f98-456a9b1ad86b",
+  "result": "completed"
+ },
+ {
+  "scenario": "bad_deployment",
+  "expected_service": "payment-service",
+  "steps": {
+   "fault_injected": {
+    "at": "2026-12-10T11:32:33+00:00",
+    "status": 200,
+    "body": {
+     "scenario": "bad_deployment",
+     "applied": [
+      {
+       "deploy": {
+        "service": "payment-service",
+        "previous_version": "2.2.9",
+        "version": "2.3.0"
+       }
+      }
+     ]
+    }
+   },
+   "alerts": [
+    {
+     "title": "Low availability \u2014 order-service: Availability 70.1% < 95.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "order-service",
+     "signal": "availability",
+     "value": 0.7012247171426971,
+     "threshold": 0.95,
+     "received_at": "2026-12-10T11:33:53.468608Z",
+     "incident_number": 21
+    },
+    {
+     "title": "High error rate \u2014 order-service: Error rate 44.4% > 5.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "order-service",
+     "signal": "error_rate",
+     "value": 0.4444444444444445,
+     "threshold": 0.05,
+     "received_at": "2026-12-10T11:33:53.434102Z",
+     "incident_number": 21
+    }
+   ],
+   "incident": {
+    "opened": true,
+    "seconds_from_fault": 80,
+    "title": "High error rate \u2014 order-service: Error rate 44.4% > 5.0%",
+    "severity": "SEV-1",
+    "impacted_services": [
+     "order-service"
+    ]
+   },
+   "correlation": {
+    "status": "succeeded",
+    "duration_ms": 257,
+    "services_considered": [
+     "order-service",
+     "demo-db",
+     "demo-redis",
+     "inventory-service",
+     "notification-service",
+     "payment-service",
+     "user-service",
+     "partner-api",
+     "api-gateway"
+    ],
+    "candidate_causes": [
+     {
+      "service": "payment-service",
+      "kind": "deployment",
+      "score": 0.775
+     },
+     {
+      "service": "user-service",
+      "kind": "resource",
+      "score": 0.611
+     },
+     {
+      "service": "order-service",
+      "kind": "errors",
+      "score": 0.083
+     }
+    ],
+    "gaps": [
+     "logs_truncated"
+    ],
+    "evidence_by_kind": {
+     "alert": 2,
+     "deployment": 4,
+     "metric": 4,
+     "log": 6,
+     "trace": 5
+    },
+    "deployments_in_window": [
+     "payment-service 2.2.9 \u2192 2.3.0 (succeeded)",
+     "payment-service 2.3.0 \u2192 2.2.9 (succeeded)",
+     "payment-service 2.2.9 \u2192 2.2.9 (succeeded)"
+    ],
+    "correlation_keys": [
+     "candidate_causes",
+     "contradictions",
+     "duration_ms",
+     "error",
+     "finished_at",
+     "gaps",
+     "id",
+     "incident_id",
+     "onset_at",
+     "requested_by",
+     "services_considered",
+     "started_at",
+     "stats",
+     "status",
+     "sufficiency",
+     "timeline",
+     "trigger",
+     "window_end",
+     "window_start"
+    ],
+    "top_candidate": "payment-service",
+    "fault_service_ranked_first": true
+   },
+   "ai_analysis": {
+    "request_status": 202,
+    "status": "disabled",
+    "provider": "none",
+    "abstained": false,
+    "abstain_reason": null,
+    "error_code": null,
+    "citations": 0,
+    "validation_issues": []
+   },
+   "diagnostic": {
+    "http": 201,
+    "action_type": "check_service_health",
+    "category": "diagnostic",
+    "mode": "read_only",
+    "risk_level": "none",
+    "status": "succeeded",
+    "error": null,
+    "result_keys": [
+     "dependencies",
+     "evaluated_at",
+     "name",
+     "reasons",
+     "service_id",
+     "signals",
+     "status",
+     "telemetry_available"
+    ],
+    "result_excerpt": "{\"name\": \"payment-service\", \"status\": \"degraded\", \"reasons\": [\"Error rate 26.5% > 5%\"], \"signals\": {\"up\": 1.0, \"cpu_usage\": 0.01372727272727274, \"error_rate\": 0.2648462367865784, \"latency_p50\": 0.044021739130434785, \"latency_p95\": 0.0941911"
+   },
+   "remediation": {
+    "http": 201,
+    "proposed": {
+     "action_type": "rollback_deployment",
+     "category": "remediation",
+     "mode": "sandbox",
+     "risk_level": "high",
+     "status": "pending_approval",
+     "error": null,
+     "result_keys": [],
+     "result_excerpt": "{}"
+    },
+    "after_10s_without_approval": {
+     "action_type": "rollback_deployment",
+     "category": "remediation",
+     "mode": "sandbox",
+     "risk_level": "high",
+     "status": "pending_approval",
+     "error": null,
+     "result_keys": [],
+     "result_excerpt": "{}"
+    },
+    "self_approval": {
+     "http": 403,
+     "code": "self_approval"
+    },
+    "approve_http": 200,
+    "approve_error": null,
+    "final": {
+     "action_type": "rollback_deployment",
+     "category": "remediation",
+     "mode": "sandbox",
+     "risk_level": "high",
+     "status": "succeeded",
+     "error": null,
+     "result_keys": [
+      "from",
+      "result",
+      "service",
+      "to"
+     ],
+     "result_excerpt": "{\"to\": \"2.2.9\", \"from\": \"2.3.0\", \"result\": \"rolled_back\", \"service\": \"payment-service\"}"
+    }
+   },
+   "fault_stopped": {
+    "at": "2026-12-10T11:34:09+00:00",
+    "status": 200,
+    "body": {
+     "status": "cleared"
+    }
+   },
+   "status_changes": [
+    {
+     "investigating": 200
+    },
+    {
+     "identified": 200
+    },
+    {
+     "monitoring": 200
+    },
+    {
+     "resolved": 200
+    }
+   ],
+   "postmortem": {
+    "http": 201,
+    "status": "draft",
+    "timeline_items": 20,
+    "sections_filled": [
+     "author_id",
+     "created_at",
+     "id",
+     "impact",
+     "incident_id",
+     "incident_severity",
+     "resolution",
+     "status",
+     "summary",
+     "title",
+     "updated_at"
+    ]
+   },
+   "timeline_event_types": {
+    "impact_started": 1,
+    "alert_linked": 2,
+    "created": 1,
+    "correlation_completed": 1,
+    "diagnostic_run": 1,
+    "action_proposed": 1,
+    "action_approved": 1,
+    "action_executed": 1,
+    "status_changed": 4,
+    "postmortem_created": 1
+   }
+  },
+  "incident_id": "4abdee55-8e62-4547-b3e2-9fe8cdfd233d",
+  "result": "completed"
+ },
+ {
+  "scenario": "elevated_error_rate",
+  "expected_service": "order-service",
+  "steps": {
+   "fault_injected": {
+    "at": "2026-12-10T11:38:39+00:00",
+    "status": 200,
+    "body": {
+     "scenario": "elevated_error_rate",
+     "applied": [
+      {
+       "service": "order-service",
+       "fault": {
+        "type": "errors",
+        "params": {
+         "rate": 0.35,
+         "route": "/orders",
+         "message": "unhandled exception in order pipeline"
+        },
+        "started_at": 1796902720.0229323,
+        "expires_at": 1796903620.0229325,
+        "remaining_seconds": 899
+       }
+      }
+     ]
+    }
+   },
+   "alerts": [
+    {
+     "title": "Dependency failures \u2014 api-gateway \u2192 order-service: Dependency error rate 32.9% > 20.0%",
+     "severity": "SEV-2",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "api-gateway",
+     "signal": "dependency_error_rate",
+     "value": 0.3286713286713287,
+     "threshold": 0.2,
+     "received_at": "2026-12-10T11:40:53.484700Z",
+     "incident_number": 24
+    },
+    {
+     "title": "High error rate \u2014 api-gateway: Error rate 11.6% > 5.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "api-gateway",
+     "signal": "error_rate",
+     "value": 0.11633663366336634,
+     "threshold": 0.05,
+     "received_at": "2026-12-10T11:40:53.476369Z",
+     "incident_number": 24
+    },
+    {
+     "title": "Low availability \u2014 order-service: Availability 64.2% < 95.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "order-service",
+     "signal": "availability",
+     "value": 0.6421725239616614,
+     "threshold": 0.95,
+     "received_at": "2026-12-10T11:40:53.466892Z",
+     "incident_number": 24
+    },
+    {
+     "title": "High error rate \u2014 order-service: Error rate 32.9% > 5.0%",
+     "severity": "SEV-1",
+     "source": "sentinel_rules",
+     "status": "firing",
+     "service_name": "order-service",
+     "signal": "error_rate",
+     "value": 0.3286713286713287,
+     "threshold": 0.05,
+     "received_at": "2026-12-10T11:40:53.433899Z",
+     "incident_number": 24
+    }
+   ],
+   "incident": {
+    "opened": true,
+    "seconds_from_fault": 136,
+    "title": "High error rate \u2014 order-service: Error rate 32.9% > 5.0%",
+    "severity": "SEV-1",
+    "impacted_services": [
+     "order-service",
+     "api-gateway"
+    ]
+   },
+   "correlation": {
+    "status": "succeeded",
+    "duration_ms": 230,
+    "services_considered": [
+     "order-service",
+     "api-gateway",
+     "demo-db",
+     "demo-redis",
+     "inventory-service",
+     "notification-service",
+     "payment-service",
+     "user-service",
+     "partner-api"
+    ],
+    "candidate_causes": [
+     {
+      "service": "order-service",
+      "kind": "dependency",
+      "score": 0.434
+     },
+     {
+      "service": "inventory-service",
+      "kind": "errors",
+      "score": 0.309
+     },
+     {
+      "service": "api-gateway",
+      "kind": "errors",
+      "score": 0.066
+     }
+    ],
+    "gaps": [
+     "logs_truncated"
+    ],
+    "evidence_by_kind": {
+     "alert": 4,
+     "deployment": 6,
+     "metric": 4,
+     "log": 4,
+     "trace": 5
+    },
+    "deployments_in_window": [
+     "payment-service 2.2.9 \u2192 2.3.0 (succeeded)",
+     "payment-service 2.3.0 \u2192 2.2.9 (succeeded)",
+     "payment-service 2.2.9 \u2192 2.2.9 (succeeded)"
+    ],
+    "correlation_keys": [
+     "candidate_causes",
+     "contradictions",
+     "duration_ms",
+     "error",
+     "finished_at",
+     "gaps",
+     "id",
+     "incident_id",
+     "onset_at",
+     "requested_by",
+     "services_considered",
+     "started_at",
+     "stats",
+     "status",
+     "sufficiency",
+     "timeline",
+     "trigger",
+     "window_end",
+     "window_start"
+    ],
+    "top_candidate": "order-service",
+    "fault_service_ranked_first": true
+   },
+   "ai_analysis": {
+    "request_status": 202,
+    "status": "disabled",
+    "provider": "none",
+    "abstained": false,
+    "abstain_reason": null,
+    "error_code": null,
+    "citations": 0,
+    "validation_issues": []
+   },
+   "diagnostic": {
+    "http": 201,
+    "action_type": "check_service_health",
+    "category": "diagnostic",
+    "mode": "read_only",
+    "risk_level": "none",
+    "status": "succeeded",
+    "error": null,
+    "result_keys": [
+     "dependencies",
+     "evaluated_at",
+     "name",
+     "reasons",
+     "service_id",
+     "signals",
+     "status",
+     "telemetry_available"
+    ],
+    "result_excerpt": "{\"name\": \"order-service\", \"status\": \"degraded\", \"reasons\": [\"Error rate 35.8% > 5%\"], \"signals\": {\"up\": 1.0, \"cpu_usage\": 0.02100000000000002, \"error_rate\": 0.35782747603833864, \"latency_p50\": 0.056540697674418605, \"latency_p95\": 0.09748546"
+   },
+   "remediation": {
+    "http": 201,
+    "proposed": {
+     "action_type": "clear_fault",
+     "category": "remediation",
+     "mode": "sandbox",
+     "risk_level": "low",
+     "status": "pending_approval",
+     "error": null,
+     "result_keys": [],
+     "result_excerpt": "{}"
+    },
+    "after_10s_without_approval": {
+     "action_type": "clear_fault",
+     "category": "remediation",
+     "mode": "sandbox",
+     "risk_level": "low",
+     "status": "pending_approval",
+     "error": null,
+     "result_keys": [],
+     "result_excerpt": "{}"
+    },
+    "self_approval": {
+     "http": 403,
+     "code": "self_approval"
+    },
+    "approve_http": 200,
+    "approve_error": null,
+    "final": {
+     "action_type": "clear_fault",
+     "category": "remediation",
+     "mode": "sandbox",
+     "risk_level": "low",
+     "status": "succeeded",
+     "error": null,
+     "result_keys": [
+      "remaining_faults",
+      "result",
+      "service"
+     ],
+     "result_excerpt": "{\"result\": \"cleared\", \"service\": \"order-service\", \"remaining_faults\": []}"
+    }
+   },
+   "fault_stopped": {
+    "at": "2026-12-10T11:41:10+00:00",
+    "status": 200,
+    "body": {
+     "status": "cleared"
+    }
+   },
+   "status_changes": [
+    {
+     "investigating": 200
+    },
+    {
+     "identified": 200
+    },
+    {
+     "monitoring": 200
+    },
+    {
+     "resolved": 200
+    }
+   ],
+   "postmortem": {
+    "http": 201,
+    "status": "draft",
+    "timeline_items": 24,
+    "sections_filled": [
+     "author_id",
+     "created_at",
+     "id",
+     "impact",
+     "incident_id",
+     "incident_severity",
+     "resolution",
+     "status",
+     "summary",
+     "title",
+     "updated_at"
+    ]
+   },
+   "timeline_event_types": {
+    "impact_started": 1,
+    "alert_linked": 4,
+    "created": 1,
+    "correlation_completed": 1,
+    "diagnostic_run": 1,
+    "action_proposed": 1,
+    "action_approved": 1,
+    "action_executed": 1,
+    "status_changed": 4,
+    "postmortem_created": 1
+   }
+  },
+  "incident_id": "a017a77c-30b0-423c-b79a-51e85a779204",
+  "result": "completed"
+ }
+]

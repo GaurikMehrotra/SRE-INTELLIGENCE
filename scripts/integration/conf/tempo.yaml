@@ -1,0 +1,41 @@
+stream_over_http_enabled: true
+server:
+  http_listen_address: 127.0.0.1
+  http_listen_port: 3200
+  grpc_listen_address: 127.0.0.1
+  grpc_listen_port: 9095
+  log_level: warn
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 127.0.0.1:4417
+        http:
+          endpoint: 127.0.0.1:4418
+
+
+compactor:
+  compaction:
+    block_retention: 72h
+
+storage:
+  trace:
+    backend: local
+    wal:
+      path: /tmp/sentinel-obs/data/tempo/wal
+    local:
+      path: /tmp/sentinel-obs/data/tempo/blocks
+
+usage_report:
+  reporting_enabled: false
+
+memberlist:
+  bind_addr: [127.0.0.1]
+  advertise_addr: 127.0.0.1
+
+ingester:
+  max_block_duration: 5m
+  lifecycler:
+    address: 127.0.0.1

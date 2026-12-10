@@ -1,0 +1,18 @@
+# Copy to terraform.tfvars (gitignored) and adjust.
+region      = "us-east-1"
+environment = "demo"
+domain      = "sentinel.example.com"
+acme_email  = "ops@example.com"
+repo_url    = "https://github.com/<owner>/<repo>.git"
+git_ref     = "main"
+
+# instance_type   = "t3.large"
+# route53_zone_id = "Z0123456789ABCDEFGHIJ"
+# ingress_cidrs   = ["203.0.113.0/24"]
+
+# AI (optional). Pass the key via TF_VAR_llm_api_key rather than writing it here.
+# llm_provider = "anthropic"
+# llm_model    = "<model id>"
+
+# budget_alert_email = "ops@example.com"
+# monthly_budget_usd = 100
