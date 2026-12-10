@@ -150,6 +150,10 @@ def after_commit(session: AsyncSession | Session, callback: Callable[[], Any]) -
 
 @event.listens_for(Session, "after_commit")
 def _run_after_commit(session: Session) -> None:
+    # SQLAlchemy also emits ``after_commit`` when a SAVEPOINT is released; the outer transaction is still
+    # open then, so a task enqueued now could run before its rows are visible. Wait for the root commit.
+    if session.in_nested_transaction():
+        return
     for cb in session.info.pop("after_commit", []):
         try:
             cb()
