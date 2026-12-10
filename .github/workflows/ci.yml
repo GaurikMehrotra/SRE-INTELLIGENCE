@@ -59,7 +59,9 @@ jobs:
       - name: Every setting is documented
         run: uv run python ../scripts/check_env_docs.py
       - name: OpenAPI schema committed for the frontend is current
-        run: uv run python -m app.cli export-openapi && git diff --exit-code ../frontend/openapi.json
+        run: |
+          uv run python -m app.cli export-openapi && git diff --exit-code ../frontend/openapi.json
+          python3 ../scripts/gen_api_reference.py --check
       - name: Tests
         run: uv run pytest -q --cov=app --cov-report=xml
       - name: Evaluation regression gate (deterministic replay)

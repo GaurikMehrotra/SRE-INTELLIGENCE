@@ -131,17 +131,29 @@ flowchart LR
 
 ## 5. Frontend architecture (`frontend/`)
 
-- Next.js App Router, TypeScript strict, Tailwind CSS, shadcn/ui-style components (Radix primitives),
-  TanStack Query for server state, Recharts for time series, React Flow (`@xyflow/react`) for topology,
-  `next-themes` for light/dark.
-- Routes: `(auth)/login|register|forgot-password|reset-password|verify-email|accept-invite`,
-  `/orgs/new`, and org-scoped `/[org]/…` (overview, services, topology, incidents, incidents/[number],
-  alerts, alert-rules, metrics, logs, traces, traces/[traceId], postmortems, runbooks, evaluation,
-  settings/*, audit, usage, profile).
-- `lib/api.ts` — typed fetch client with CSRF header, 401 → refresh → retry, error normalisation.
-- `lib/hooks/*` — one hook module per backend module. No fake data: every widget renders a backend response
-  and has loading, empty and error states.
-- Next.js rewrites `/api/*` to the backend, giving same-origin cookies without CORS in the browser.
+- Next.js 15 App Router (standalone output), React 19, TypeScript strict, Tailwind CSS v4 with CSS-variable
+  themes (`next-themes`, light/dark), Radix primitives (dialog, dropdown, tabs, switch), TanStack Query 5,
+  Recharts, React Flow (`@xyflow/react` + dagre) for topology, `react-markdown` for runbooks and postmortems.
+- **API contract:** `src/lib/api/schema.d.ts` is generated from the backend's OpenAPI document
+  (`frontend/openapi.json`). `src/lib/api/client.ts` wraps `openapi-fetch`: it adds the CSRF header on unsafe
+  methods, retries once through `/auth/refresh` on a 401, and normalises errors into `ApiError` (code, message,
+  request id). CI fails on any drift between backend and frontend schemas.
+- **Same-origin proxy:** the route handler `src/app/api/[...path]/route.ts` forwards `/api/*` to `BACKEND_URL`.
+  It reads the value at request time, so one image works in every environment. It preserves cookies
+  (multiple `Set-Cookie`) and the forwarding headers.
+- **Routes:**
+  - auth: `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/accept-invite`;
+  - `/onboarding` (first organisation) and `/account` (profile, password, sessions);
+  - org-scoped under `/o/[orgId]/…`: overview, services, services/[id], topology, incidents,
+    incidents/[id], alerts, alert-rules, actions, actions/[id], assistant, metrics, logs, traces,
+    traces/[traceId], postmortems, postmortems/[id], follow-ups, runbooks, runbooks/[id], evaluation,
+    evaluation/[runId], evaluation/compare, settings, members, integrations, usage, audit.
+- **Authorisation in the UI:** the org layout checks membership via `/auth/me`. Navigation entries and controls
+  are hidden or disabled with the same permission strings the backend enforces (`src/lib/permissions.ts`).
+  The backend remains the authority.
+- **State:** server state lives only in TanStack Query. Filters, tabs and ranges live in the URL, so views can be
+  shared. Every view has loading, empty and error states and renders only backend data.
+- **Tests:** Playwright specs in `frontend/e2e` (see `docs/development/TESTING.md`).
 
 ## 6. Data stores
 
@@ -149,33 +161,38 @@ flowchart LR
 |---|---|---|
 | PostgreSQL | All product data | RLS, tenant-leading composite indexes, Alembic migrations |
 | Redis db 0 | Celery broker/results | |
-| Redis db 1 | Rate limits, caches (telemetry responses ≤ 15 s), locks | Keys prefixed by org |
+| Redis db 1 | Rate limits, caches (telemetry responses, `SENTINEL_TELEMETRY_CACHE_SECONDS`), locks | Keys prefixed by org |
 | Prometheus | Metrics (demo services, SENTINEL itself) | Retention `--storage.tsdb.retention.time` |
 | Loki | Logs via OTLP | `retention_period`, compactor deletion |
 | Tempo | Traces via OTLP | `block_retention` |
 
 ## 7. Background processing
 
-Celery 5 with Redis broker. Queues are isolated so a slow LLM call cannot starve detection:
+Celery 5 with a Redis broker. Queues are isolated, so a slow LLM call cannot starve detection. Routing is by task
+name prefix (`app/workers/celery_app.py`):
 
-| Queue | Tasks | Default concurrency |
+| Queue | Tasks | Consumer (Compose) |
 |---|---|---|
-| `detection` | `evaluate_all_orgs`, `evaluate_org`, `resolve_stale_alerts` | 2 |
-| `correlation` | `run_correlation`, `discover_dependencies`, `snapshot_service_health` | 2 |
-| `ai` | `run_ai_analysis`, `draft_postmortem` | 2 |
-| `actions` | `execute_action` | 2 |
-| `maintenance` | retention purge, org deletion purge, data export, integration health checks, emails | 1 |
-| `evaluation` | `run_evaluation` | 1 |
+| `detection` | `sentinel.detection.evaluate_rules` (beat), `check_escalations` (beat), `refresh_health` (beat) | `worker-core` |
+| `correlation` | `sentinel.correlation.run`, `discover_dependencies` (beat) | `worker-core` |
+| `actions` | `sentinel.actions.execute` | `worker-core` |
+| `ai` | `sentinel.ai.run_analysis`: incident analyses (summary, hypotheses, diagnostics, handover, timeline, gaps, chat) and postmortem drafts | `worker-ai` |
+| `maintenance` | `purge_retention` (beat, nightly), `purge_deleted_orgs` (beat, nightly), `build_export`, `send_email` | `worker-maintenance` |
+| `evaluation` | `sentinel.evaluation.run` | `worker-maintenance` |
 
-Tasks are idempotent where possible (keyed by incident/run IDs), use `acks_late`, bounded retries with
-exponential backoff, and hard/soft time limits.
+Global settings are `task_acks_late`, `task_reject_on_worker_lost` and `worker_prefetch_multiplier=1`.
+
+- Long tasks have soft and hard time limits.
+- Periodic tasks set `expires`, so a backlog does not pile up.
+- `actions.execute` is deliberately *not* acks-late, so a crash never re-runs a remediation.
+- Rule evaluation takes a per-organisation Redis lock (`lock:detect:{org}`), so runs cannot overlap.
 
 ## 8. Scalability
 
 - API and workers are stateless; scale horizontally behind a load balancer.
 - Every tenant table has `org_id` as the leading column of its query indexes.
 - Telemetry queries are bounded (max range, max results, step clamping) per org quota and cached briefly.
-- Detection fans out per org (`evaluate_org` tasks) with a per-org Redis lock to prevent overlapping runs.
+- Detection evaluates each organisation under a per-org Redis lock to prevent overlapping runs.
 - SQLAlchemy async pool (`pool_size`, `max_overflow`, `pool_pre_ping`, `pool_recycle`) configurable; RDS
   Proxy/PgBouncer recommended beyond a few API replicas.
 - Large tables (audit_events, alerts, incident_events, ai_requests, service_health_snapshots) are purged by
@@ -183,14 +200,36 @@ exponential backoff, and hard/soft time limits.
 
 ## 9. Deployment architecture
 
-- **Local / demo:** `docker compose up` runs everything including the demo environment.
-- **AWS (Terraform, `infra/terraform`):** VPC (2 AZ, public + private subnets, *no NAT gateway by default*, VPC
-  endpoints for ECR/S3/Logs/Secrets Manager), ECS Fargate services (api, worker, beat, frontend, optional demo
-  stack), ALB with HTTPS, RDS PostgreSQL 16, ElastiCache Redis, S3 (exports, with lifecycle rules), Secrets
-  Manager, CloudWatch logs, AWS Budgets alarm. Designed for *provision → demo → destroy*. See
-  `docs/deployment/AWS.md`.
-- **Low-cost public demo:** frontend on static/Vercel-style hosting, API + worker on a small container host,
-  managed Postgres. See `docs/deployment/DEPLOYMENT.md`.
+- **Local / demo:** `docker compose up --build` runs everything: the app, the observability stack and the demo
+  shop with fault injection and load.
+- **Production (implemented):** a single host running `docker-compose.yml` plus `docker-compose.prod.yml`.
+  The overlay adds production guards, makes secrets mandatory, and puts Caddy in front for TLS/HSTS; only
+  ports 80/443 are published. See [DEPLOYMENT.md](../deployment/DEPLOYMENT.md).
+- **AWS (Terraform, `infra/terraform`):** a VPC with one public subnet, an EC2 host (Ubuntu 24.04, IMDSv2,
+  encrypted gp3, SSM-only access, no SSH), an Elastic IP, SSM SecureString secrets, daily EBS snapshots,
+  auto-recover, and an optional Route 53 record and AWS Budget. Designed for *provision → demo → destroy*;
+  about $70/month running 24×7. See [AWS.md](../deployment/AWS.md) and [COSTS.md](../deployment/COSTS.md).
+- **Scale-out path (not implemented):** the same images on ECS Fargate or Kubernetes, with RDS PostgreSQL 16,
+  ElastiCache Redis and an ALB. The application needs only connection-string changes. The Phase 0 plan named
+  this as the target; the single-host design was chosen for cost and simplicity for the demo.
+
+```mermaid
+flowchart TB
+  subgraph AWS["AWS account (Terraform)"]
+    subgraph VPC["VPC 10.40.0.0/16 · public subnet"]
+      EC2["EC2 t3.large · Docker Compose<br/>Caddy → frontend → api · workers · beat<br/>Postgres · Redis · Prometheus · Loki · Tempo · Grafana<br/>demo shop + chaos controller"]
+    end
+    SSM[(SSM Parameter Store<br/>SecureString secrets)]
+    DLM[DLM daily snapshots]
+    CW[CloudWatch auto-recover]
+    BUD[AWS Budget]
+  end
+  User((Users)) -- "HTTPS (EIP / Route 53)" --> EC2
+  EC2 -- "read at boot" --> SSM
+  DLM -.-> EC2
+  CW -.-> EC2
+  EC2 -- "HTTPS" --> LLM[(LLM provider · optional)]
+```
 
 ## 10. Key trade-offs
 

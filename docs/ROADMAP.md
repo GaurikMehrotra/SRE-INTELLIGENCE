@@ -1,5 +1,8 @@
 # SENTINEL — Implementation Roadmap
 
+All phases are implemented. Current status, verification evidence and known limitations are in
+[HANDOVER.md](HANDOVER.md).
+
 | Phase | Scope | Exit gate |
 |---|---|---|
 | 0 | Requirements, architecture, data model, API, security, AI safety, retention | Docs in `docs/` |

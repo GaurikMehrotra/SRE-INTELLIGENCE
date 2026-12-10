@@ -9,6 +9,14 @@
   HTTP status codes (400 validation, 401, 403, 404, 409 conflict/state, 422 schema, 429 rate/quota, 503 backend).
 - Pagination: `?limit=50&offset=0` (limit ≤ 100) → `{"items": [...], "total": n, "limit": l, "offset": o}`.
 - Every response carries `X-Request-ID`.
+- The audit log uses cursor pagination (`?cursor=…` → `next_cursor`) instead of offsets.
+- Inbound webhooks authenticate with the integration token, sent as `Authorization: Bearer <token>` or
+  `X-Sentinel-Token: <token>`.
+- **Complete, generated endpoint list:** [reference/API_ENDPOINTS.md](../reference/API_ENDPOINTS.md).
+- **Frontend contract:** `python -m app.cli export-openapi` writes `frontend/openapi.json`, and
+  `npm run api:generate` turns it into `frontend/src/lib/api/schema.d.ts`, which types every frontend call
+  (`openapi-fetch`). CI fails if either file is out of date, so the frontend cannot drift from the API without a
+  type error. The browser calls the API same-origin through the Next.js proxy at `/api/*`.
 
 ## Platform
 
