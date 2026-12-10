@@ -1,0 +1,11 @@
+# Individually triaged findings in commits that are already published. Each entry is one finding in one
+# historical commit (fingerprint = commit:file:rule:line); the rules stay enabled for all other code and
+# for every new commit. Pushed history is not rewritten.
+#
+# Placeholder password for a throwaway benchmark account on a local instance. Replaced by a random
+# password per run in scripts/perf_api.py.
+0f4caa02f2dae32a33298eda2a292630b1256e22:scripts/perf_api.py:generic-api-key:28
+# The public development token for the local chaos controller (documented in .env.example; the production
+# overlay requires a real value). The docs now read it from .env instead of embedding it.
+71cb804d93730d443b4c733667d506c656d2dd24:docs/development/TESTING.md:curl-auth-header:103
+71cb804d93730d443b4c733667d506c656d2dd24:README.md:curl-auth-header:89

@@ -1,0 +1,19 @@
+# Routes demo alerts to SENTINEL's Alertmanager webhook integration.
+# The integration id and token are created by `python -m app.cli seed-demo` and must match
+# SENTINEL_DEMO_ALERTMANAGER_TOKEN (see .env.example). Change both together outside local development.
+route:
+  receiver: sentinel
+  group_by: ["alertname", "service"]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 5m
+
+receivers:
+  - name: sentinel
+    webhook_configs:
+      - url: http://127.0.0.1:8000/api/v1/webhooks/alertmanager/00000000-0000-4000-8000-00000000a001
+        send_resolved: true
+        http_config:
+          authorization:
+            type: Bearer
+            credentials: demo-alertmanager-token-change-me

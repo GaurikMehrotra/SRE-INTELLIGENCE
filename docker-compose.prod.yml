@@ -1,0 +1,74 @@
+# SENTINEL — production overlay for a single host (see docs/deployment/DEPLOYMENT.md).
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Every secret below is REQUIRED: Compose refuses to start when one is missing, so the
+# development defaults in docker-compose.yml can never reach production.
+
+x-prod-backend-env: &prod-backend-env
+  SENTINEL_ENV: production
+  SENTINEL_COOKIE_SECURE: "true"
+  SENTINEL_EXPOSE_API_DOCS: ${SENTINEL_EXPOSE_API_DOCS:-false}
+  SENTINEL_LOG_JSON: "true"
+  SENTINEL_JWT_SECRET: ${SENTINEL_JWT_SECRET:?set SENTINEL_JWT_SECRET (>= 32 random characters)}
+  SENTINEL_ENCRYPTION_KEYS: ${SENTINEL_ENCRYPTION_KEYS:?set SENTINEL_ENCRYPTION_KEYS (Fernet key list)}
+  SENTINEL_FRONTEND_URL: https://${SENTINEL_DOMAIN:?set SENTINEL_DOMAIN}
+  SENTINEL_CORS_ORIGINS: https://${SENTINEL_DOMAIN}
+  SENTINEL_SMTP_HOST: ${SENTINEL_SMTP_HOST:-mailpit}
+  SENTINEL_SMTP_PORT: ${SENTINEL_SMTP_PORT:-1025}
+  SENTINEL_SMTP_USERNAME: ${SENTINEL_SMTP_USERNAME:-}
+  SENTINEL_SMTP_PASSWORD: ${SENTINEL_SMTP_PASSWORD:-}
+  SENTINEL_SMTP_STARTTLS: ${SENTINEL_SMTP_STARTTLS:-false}
+  SENTINEL_SMTP_FROM: ${SENTINEL_SMTP_FROM:-SENTINEL <no-reply@sentinel.local>}
+  SENTINEL_SANDBOX_CONTROLLER_TOKEN: ${SENTINEL_SANDBOX_CONTROLLER_TOKEN:?set SENTINEL_SANDBOX_CONTROLLER_TOKEN}
+  SENTINEL_DEMO_ALERTMANAGER_TOKEN: ${SENTINEL_DEMO_ALERTMANAGER_TOKEN:?set SENTINEL_DEMO_ALERTMANAGER_TOKEN}
+  SENTINEL_DEMO_DEPLOY_TOKEN: ${SENTINEL_DEMO_DEPLOY_TOKEN:?set SENTINEL_DEMO_DEPLOY_TOKEN}
+  SENTINEL_DEMO_ADMIN_PASSWORD: ${SENTINEL_DEMO_ADMIN_PASSWORD:?set SENTINEL_DEMO_ADMIN_PASSWORD}
+
+services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      SENTINEL_APP_DB_PASSWORD: ${SENTINEL_APP_DB_PASSWORD:?set SENTINEL_APP_DB_PASSWORD}
+
+  alertmanager:
+    volumes:
+      # Rendered by scripts/prod-up.sh with the real webhook token (never committed).
+      - ./infra/observability/alertmanager/alertmanager.prod.yml:/etc/alertmanager/alertmanager.yml:ro
+
+  grafana:
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+
+  migrate:
+    environment: *prod-backend-env
+  api:
+    environment: *prod-backend-env
+  worker-core:
+    environment: *prod-backend-env
+  worker-ai:
+    environment: *prod-backend-env
+  worker-maintenance:
+    environment: *prod-backend-env
+  beat:
+    environment: *prod-backend-env
+
+  caddy:
+    image: caddy:2.8.4-alpine
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    cap_add: ["NET_BIND_SERVICE"]
+    environment:
+      SENTINEL_DOMAIN: ${SENTINEL_DOMAIN:?set SENTINEL_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      frontend: {condition: service_healthy}
+
+volumes:
+  caddy-data:
+  caddy-config:

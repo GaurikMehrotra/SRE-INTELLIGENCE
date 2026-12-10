@@ -1,0 +1,345 @@
+# SENTINEL — local / demo environment.
+#   cp .env.example .env && docker compose up --build
+# UI: http://localhost:3000  API: http://localhost:8000/api/docs  Grafana: http://localhost:3001
+# Mail: http://localhost:8025  Prometheus: http://localhost:9090  Demo gateway: http://localhost:8080
+name: sentinel
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+
+x-backend-env: &backend-env
+  SENTINEL_ENV: ${SENTINEL_ENV:-development}
+  SENTINEL_DATABASE_URL: postgresql+asyncpg://${SENTINEL_APP_DB_USER:-sentinel_app}:${SENTINEL_APP_DB_PASSWORD:-sentinel-app-local}@postgres:5432/${POSTGRES_DB:-sentinel}
+  SENTINEL_DB_APP_ROLE: ${SENTINEL_APP_DB_USER:-sentinel_app}
+  SENTINEL_REDIS_URL: redis://redis:6379/1
+  SENTINEL_CELERY_BROKER_URL: redis://redis:6379/0
+  SENTINEL_CELERY_RESULT_BACKEND: redis://redis:6379/0
+  SENTINEL_JWT_SECRET: ${SENTINEL_JWT_SECRET:-local-development-jwt-secret-change-me-0123456789}
+  SENTINEL_ENCRYPTION_KEYS: ${SENTINEL_ENCRYPTION_KEYS:-}
+  SENTINEL_COOKIE_SECURE: ${SENTINEL_COOKIE_SECURE:-false}
+  SENTINEL_REQUIRE_EMAIL_VERIFICATION: ${SENTINEL_REQUIRE_EMAIL_VERIFICATION:-false}
+  SENTINEL_FRONTEND_URL: ${SENTINEL_FRONTEND_URL:-http://localhost:3000}
+  SENTINEL_PUBLIC_API_URL: ${SENTINEL_PUBLIC_API_URL:-}
+  SENTINEL_CORS_ORIGINS: ${SENTINEL_CORS_ORIGINS:-http://localhost:3000}
+  SENTINEL_RATE_LIMIT_REGISTER_PER_IP: ${SENTINEL_RATE_LIMIT_REGISTER_PER_IP:-10}
+  SENTINEL_SMTP_HOST: mailpit
+  SENTINEL_SMTP_PORT: "1025"
+  SENTINEL_PROMETHEUS_URL: http://prometheus:9090
+  SENTINEL_LOKI_URL: http://loki:3100
+  SENTINEL_TEMPO_URL: http://tempo:3200
+  SENTINEL_OTEL_ENABLED: "true"
+  SENTINEL_OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+  SENTINEL_LLM_PROVIDER: ${SENTINEL_LLM_PROVIDER:-none}
+  SENTINEL_LLM_MODEL: ${SENTINEL_LLM_MODEL:-}
+  SENTINEL_LLM_API_KEY: ${SENTINEL_LLM_API_KEY:-}
+  SENTINEL_LLM_BASE_URL: ${SENTINEL_LLM_BASE_URL:-}
+  SENTINEL_SANDBOX_CONTROLLER_URL: http://chaos-controller:8000
+  SENTINEL_SANDBOX_CONTROLLER_TOKEN: ${SENTINEL_SANDBOX_CONTROLLER_TOKEN:-demo-sandbox-token-change-me}
+  SENTINEL_DEMO_ALERTMANAGER_TOKEN: ${SENTINEL_DEMO_ALERTMANAGER_TOKEN:-demo-alertmanager-token-change-me}
+  SENTINEL_DEMO_DEPLOY_TOKEN: ${SENTINEL_DEMO_DEPLOY_TOKEN:-demo-deploy-token-change-me}
+  SENTINEL_DEMO_ADMIN_EMAIL: ${SENTINEL_DEMO_ADMIN_EMAIL:-admin@sentinel.dev}
+  SENTINEL_DEMO_ADMIN_PASSWORD: ${SENTINEL_DEMO_ADMIN_PASSWORD:-sentinel-demo-password}
+  SENTINEL_EVALUATION_DATASET_DIR: /app/evaluation/datasets
+  SENTINEL_EXPORT_DIR: /data/exports
+
+x-demo-env: &demo-env
+  SENTINEL_TENANT: demo
+  DEPLOYMENT_ENVIRONMENT: demo
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+  DEMO_DB_DSN: postgresql://demo:demo@demo-db:5432/shop
+  DEMO_REDIS_URL: redis://demo-redis:6379/0
+  CHAOS_TOKEN: ${SENTINEL_SANDBOX_CONTROLLER_TOKEN:-demo-sandbox-token-change-me}
+
+x-demo-service: &demo-service
+  <<: *hardening
+  build: ./demo
+  image: sentinel-demo:local
+  mem_limit: 256m
+  cpus: 1.0
+  depends_on:
+    demo-db: {condition: service_healthy}
+    demo-redis: {condition: service_healthy}
+    otel-collector: {condition: service_started}
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=3).status==200 else 1)"]
+    interval: 15s
+    timeout: 5s
+    retries: 5
+
+services:
+  # ---------------------------------------------------------------------------------------- core data
+  postgres:
+    image: postgres:16.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sentinel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sentinel-owner-local}
+      POSTGRES_DB: ${POSTGRES_DB:-sentinel}
+      SENTINEL_APP_DB_USER: ${SENTINEL_APP_DB_USER:-sentinel_app}
+      SENTINEL_APP_DB_PASSWORD: ${SENTINEL_APP_DB_PASSWORD:-sentinel-app-local}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes: [redis-data:/data]
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    ports: ["127.0.0.1:8025:8025"]
+
+  # --------------------------------------------------------------------------------- observability
+  volume-init:
+    image: busybox:1.37
+    command: ["sh", "-c", "chown -R 10001:10001 /loki /tempo"]
+    volumes: [loki-data:/loki, tempo-data:/tempo]
+
+  loki:
+    image: grafana/loki:3.3.2
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./infra/observability/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+    ports: ["127.0.0.1:3100:3100"]
+    depends_on:
+      volume-init: {condition: service_completed_successfully}
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - ./infra/observability/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    ports: ["127.0.0.1:3200:3200"]
+    depends_on:
+      volume-init: {condition: service_completed_successfully}
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.116.0
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./infra/observability/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
+    ports: ["127.0.0.1:4317:4317", "127.0.0.1:4318:4318"]
+    depends_on: [loki, tempo]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-15d}
+      - --web.enable-lifecycle
+    volumes:
+      - ./infra/observability/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    restart: unless-stopped
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml"]
+    volumes:
+      - ./infra/observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports: ["127.0.0.1:9093:9093"]
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-sentinel-grafana}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_DEFAULT_THEME: dark
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["127.0.0.1:3001:3000"]
+    depends_on: [prometheus, loki, tempo]
+
+  # ------------------------------------------------------------------------------------- SENTINEL
+  migrate:
+    build: {context: ., dockerfile: backend/Dockerfile}
+    image: sentinel-backend:local
+    environment:
+      <<: *backend-env
+      SENTINEL_MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sentinel}:${POSTGRES_PASSWORD:-sentinel-owner-local}@postgres:5432/${POSTGRES_DB:-sentinel}
+    command: ["sh", "-c", "alembic upgrade head && python -m app.cli seed-demo"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  api:
+    <<: *hardening
+    image: sentinel-backend:local
+    environment: *backend-env
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: [exports-data:/data/exports]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health/ready', timeout=3).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker-core:
+    <<: *hardening
+    image: sentinel-backend:local
+    environment:
+      <<: *backend-env
+      SENTINEL_SERVICE_NAME: sentinel-worker-core
+      PROMETHEUS_MULTIPROC_DIR: /tmp/prom
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "detection,correlation,actions", "-c", "4", "-n", "core@%h", "--loglevel=INFO"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  worker-ai:
+    <<: *hardening
+    image: sentinel-backend:local
+    environment:
+      <<: *backend-env
+      SENTINEL_SERVICE_NAME: sentinel-worker-ai
+      PROMETHEUS_MULTIPROC_DIR: /tmp/prom
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "ai", "-c", "2", "-n", "ai@%h", "--loglevel=INFO"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  worker-maintenance:
+    <<: *hardening
+    image: sentinel-backend:local
+    environment:
+      <<: *backend-env
+      SENTINEL_SERVICE_NAME: sentinel-worker-maintenance
+      PROMETHEUS_MULTIPROC_DIR: /tmp/prom
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "maintenance,evaluation", "-c", "2", "-n", "maintenance@%h", "--loglevel=INFO"]
+    volumes: [exports-data:/data/exports]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  beat:
+    <<: *hardening
+    image: sentinel-backend:local
+    environment:
+      <<: *backend-env
+      SENTINEL_SERVICE_NAME: sentinel-beat
+    command: ["celery", "-A", "app.workers.celery_app", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  frontend:
+    <<: *hardening
+    build: ./frontend
+    image: sentinel-frontend:local
+    environment:
+      BACKEND_URL: http://api:8000
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api: {condition: service_healthy}
+
+  # ---------------------------------------------------------------------------- demo environment
+  demo-db:
+    image: postgres:16.6-alpine
+    restart: unless-stopped
+    environment: {POSTGRES_USER: demo, POSTGRES_PASSWORD: demo, POSTGRES_DB: shop}
+    command: ["postgres", "-c", "max_connections=60", "-c", "shared_preload_libraries=pg_stat_statements"]
+    volumes: [demo-db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d shop"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  demo-redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api-gateway:
+    <<: *demo-service
+    environment: {<<: *demo-env, SERVICE_NAME: api-gateway, SERVICE_VERSION: "1.8.0", MEMORY_LIMIT_BYTES: "268435456"}
+    ports: ["127.0.0.1:8080:8000"]
+
+  user-service:
+    <<: *demo-service
+    environment: {<<: *demo-env, SERVICE_NAME: user-service, SERVICE_VERSION: "2.1.3", MEMORY_LIMIT_BYTES: "268435456"}
+
+  order-service:
+    <<: *demo-service
+    environment: {<<: *demo-env, SERVICE_NAME: order-service, SERVICE_VERSION: "3.4.1", MEMORY_LIMIT_BYTES: "268435456"}
+
+  payment-service:
+    <<: *demo-service
+    environment: {<<: *demo-env, SERVICE_NAME: payment-service, SERVICE_VERSION: "2.2.9", MEMORY_LIMIT_BYTES: "268435456"}
+
+  inventory-service:
+    <<: *demo-service
+    environment: {<<: *demo-env, SERVICE_NAME: inventory-service, SERVICE_VERSION: "1.5.0", MEMORY_LIMIT_BYTES: "268435456"}
+
+  notification-service:
+    <<: *demo-service
+    environment: {<<: *demo-env, SERVICE_NAME: notification-service, SERVICE_VERSION: "1.2.4", MEMORY_LIMIT_BYTES: "268435456"}
+
+  partner-api:
+    <<: *demo-service
+    environment: {<<: *demo-env, SERVICE_NAME: partner-api, SERVICE_VERSION: "5.0.0", MEMORY_LIMIT_BYTES: "268435456"}
+
+  chaos-controller:
+    <<: *demo-service
+    environment:
+      <<: *demo-env
+      SERVICE_NAME: chaos-controller
+      SERVICE_VERSION: "1.0.0"
+      SENTINEL_TENANT: sentinel-platform
+      SENTINEL_DEPLOY_WEBHOOK_URL: http://api:8000/api/v1/webhooks/deployments/00000000-0000-4000-8000-00000000a002
+      SENTINEL_DEPLOY_WEBHOOK_TOKEN: ${SENTINEL_DEMO_DEPLOY_TOKEN:-demo-deploy-token-change-me}
+    ports: ["127.0.0.1:8095:8000"]
+
+  loadgen:
+    <<: *demo-service
+    environment:
+      <<: *demo-env
+      SERVICE_NAME: loadgen
+      SERVICE_VERSION: "1.0.0"
+      SENTINEL_TENANT: sentinel-platform
+      LOADGEN_TARGET: http://api-gateway:8000
+      LOADGEN_RPS: "8"
+    depends_on:
+      api-gateway: {condition: service_healthy}
+
+volumes:
+  postgres-data:
+  redis-data:
+  loki-data:
+  tempo-data:
+  prometheus-data:
+  grafana-data:
+  exports-data:
+  demo-db-data:

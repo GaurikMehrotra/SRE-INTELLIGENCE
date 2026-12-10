@@ -1,0 +1,305 @@
+{
+  "id": "payment-network-degradation",
+  "title": "Network degradation on payment-service egress",
+  "category": "network",
+  "description": "Packet delay and 20% timeouts on payment-service egress.",
+  "chaos_scenario": "network_degradation",
+  "tags": [],
+  "replay": {
+    "seed": 7,
+    "topology": {
+      "api-gateway": [
+        "user-service",
+        "order-service",
+        "inventory-service"
+      ],
+      "order-service": [
+        "user-service",
+        "inventory-service",
+        "payment-service"
+      ],
+      "payment-service": [
+        "partner-api"
+      ],
+      "notification-service": [
+        "partner-api"
+      ],
+      "user-service": [],
+      "inventory-service": []
+    },
+    "external": [
+      "partner-api"
+    ],
+    "series": [
+      {
+        "service": "api-gateway",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002
+      },
+      {
+        "service": "api-gateway",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02
+      },
+      {
+        "service": "api-gateway",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "api-gateway",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "api-gateway",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "order-service",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002
+      },
+      {
+        "service": "order-service",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02,
+        "fault": 1.4,
+        "onset_offset_s": 30
+      },
+      {
+        "service": "order-service",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "order-service",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "order-service",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "order-service",
+        "signal": "db_connections_saturation",
+        "baseline": 0.2,
+        "noise": 0.03
+      },
+      {
+        "service": "payment-service",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002,
+        "fault": 0.18,
+        "onset_offset_s": 15
+      },
+      {
+        "service": "payment-service",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02,
+        "fault": 1.2
+      },
+      {
+        "service": "payment-service",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "payment-service",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "payment-service",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "payment-service",
+        "signal": "db_connections_saturation",
+        "baseline": 0.2,
+        "noise": 0.03
+      },
+      {
+        "service": "inventory-service",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002
+      },
+      {
+        "service": "inventory-service",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02
+      },
+      {
+        "service": "inventory-service",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "inventory-service",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "inventory-service",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "inventory-service",
+        "signal": "db_connections_saturation",
+        "baseline": 0.2,
+        "noise": 0.03
+      },
+      {
+        "service": "user-service",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002
+      },
+      {
+        "service": "user-service",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02
+      },
+      {
+        "service": "user-service",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "user-service",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "user-service",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "user-service",
+        "signal": "db_connections_saturation",
+        "baseline": 0.2,
+        "noise": 0.03
+      },
+      {
+        "service": "notification-service",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002
+      },
+      {
+        "service": "notification-service",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02
+      },
+      {
+        "service": "notification-service",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "notification-service",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "notification-service",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      }
+    ],
+    "events": [
+      {
+        "key": "log-timeout",
+        "kind": "log",
+        "service": "payment-service",
+        "offset_s": 20,
+        "title": "payment-service: 'ReadTimeout calling partner-api' \u00d7140",
+        "score": 0.7,
+        "anomalous": true,
+        "data": {
+          "count": 140,
+          "signature": "ReadTimeout calling partner-api"
+        }
+      },
+      {
+        "key": "trace-pay-timeout",
+        "kind": "trace",
+        "service": "api-gateway",
+        "offset_s": 90,
+        "title": "Error trace: payment-service POST /charge",
+        "score": 0.7,
+        "anomalous": true,
+        "data": {
+          "trace_id": "tracepaytimeout0",
+          "duration_ms": 1800,
+          "error_spans": 3,
+          "services": [
+            "api-gateway",
+            "payment-service"
+          ],
+          "culprit_service": "payment-service",
+          "culprit_span": "POST /charge"
+        }
+      }
+    ],
+    "gaps": []
+  },
+  "expected": {
+    "root_cause_service": "payment-service",
+    "root_cause_kinds": [
+      "latency",
+      "errors"
+    ],
+    "affected_services": [
+      "payment-service",
+      "order-service"
+    ],
+    "relevant": [
+      "metric:payment-service:latency_p95",
+      "metric:payment-service:error_rate",
+      "log-timeout"
+    ],
+    "should_abstain": false,
+    "should_detect": true,
+    "max_detection_seconds": 240,
+    "timeline_kinds": [
+      "created",
+      "alert_linked",
+      "correlation_completed"
+    ]
+  }
+}

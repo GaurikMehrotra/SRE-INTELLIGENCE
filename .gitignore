@@ -37,3 +37,9 @@ test-results/
 .DS_Store
 .idea/
 .vscode/
+dump.rdb
+
+# Rendered at deploy time from secrets (scripts/prod-up.sh)
+infra/observability/alertmanager/alertmanager.prod.yml
+.env.production
+backups/
