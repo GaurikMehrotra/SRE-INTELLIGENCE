@@ -10,6 +10,7 @@ from typing import Any
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -70,6 +71,9 @@ def now() -> datetime:
     return datetime.now(UTC)
 
 
+_ORG_CREATE_ATTEMPTS = 5
+
+
 def slugify(value: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")[:60]
     return slug if len(slug) >= 3 else f"{slug}-org".strip("-")
@@ -123,24 +127,45 @@ async def create_org(
     base = slug or slugify(name)
     if base in RESERVED_SLUGS:
         raise ValidationFailed("This slug is reserved", details={"slug": base})
-    candidate, n = base, 1
-    while (await db.execute(select(Organization.id).where(Organization.slug == candidate))).first():
-        if slug:
-            raise Conflict("Slug is already taken", code="slug_taken")
-        n += 1
-        candidate = f"{base}-{n}"
-    tenant = telemetry_tenant or candidate
-    if (await db.execute(select(Organization.id).where(Organization.telemetry_tenant == tenant))).first():
-        raise Conflict("Telemetry tenant is already assigned", code="tenant_taken")
-    org = Organization(
-        name=name.strip(),
-        slug=candidate,
-        telemetry_tenant=tenant,
-        settings=deepcopy(DEFAULT_ORG_SETTINGS),
-        created_by=principal.user_id,
-    )
-    db.add(org)
-    await db.flush()
+
+    async def taken(column: Any, value: str) -> bool:
+        return (await db.execute(select(Organization.id).where(column == value))).first() is not None
+
+    n = 1
+    for _attempt in range(_ORG_CREATE_ATTEMPTS):
+        # Auto-generated slugs (and tenants derived from them) skip ahead to the first free suffix.
+        while True:
+            candidate = base if n == 1 else f"{base}-{n}"
+            tenant = telemetry_tenant or candidate
+            slug_taken = await taken(Organization.slug, candidate)
+            if slug and slug_taken:
+                raise Conflict("Slug is already taken", code="slug_taken")
+            tenant_taken = await taken(Organization.telemetry_tenant, tenant)
+            if (slug or telemetry_tenant) and tenant_taken:
+                raise Conflict("Telemetry tenant is already assigned", code="tenant_taken")
+            if not slug_taken and not tenant_taken:
+                break
+            n += 1
+        org = Organization(
+            name=name.strip(),
+            slug=candidate,
+            telemetry_tenant=tenant,
+            settings=deepcopy(DEFAULT_ORG_SETTINGS),
+            created_by=principal.user_id,
+        )
+        try:
+            # A concurrent request can claim the same slug between the check and the insert; the
+            # savepoint keeps the surrounding transaction usable so the next suffix can be tried.
+            async with db.begin_nested():
+                db.add(org)
+                await db.flush()
+            break
+        except IntegrityError:
+            if slug or telemetry_tenant:
+                raise Conflict("Slug or telemetry tenant is already taken", code="slug_taken") from None
+            n += 1
+    else:
+        raise Conflict("Could not allocate a unique organization slug; try again", code="slug_taken")
     db.add(Membership(org_id=org.id, user_id=principal.user_id, role=Role.OWNER.value))
     await bind_tenant_now(db, org.id)
     db.add(OrgQuota(org_id=org.id, updated_at=now()))
