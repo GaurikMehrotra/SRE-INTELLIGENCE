@@ -56,6 +56,8 @@ jobs:
         env:
           SENTINEL_MIGRATION_DATABASE_URL: postgresql+asyncpg://sentinel:sentinel@localhost:5432/postgres
         run: uv run alembic upgrade head && uv run alembic check
+      - name: OpenAPI schema committed for the frontend is current
+        run: uv run python -m app.cli export-openapi && git diff --exit-code ../frontend/openapi.json
       - name: Tests
         run: uv run pytest -q --cov=app --cov-report=xml
       - name: Bandit (SAST)
@@ -92,6 +94,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - name: Generated API types match openapi.json
+        run: npm run api:generate && git diff --exit-code src/lib/api/schema.d.ts
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
