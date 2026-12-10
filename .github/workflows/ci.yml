@@ -70,7 +70,7 @@ jobs:
       - name: Bandit (SAST)
         run: uv run bandit -q -r app -ll
       - name: Dependency audit
-        run: uv export --frozen --no-dev --no-hashes > /tmp/req.txt && uv run pip-audit -r /tmp/req.txt --strict
+        run: uv export --frozen --no-dev --no-hashes > /tmp/req.txt && uv run pip-audit -r /tmp/req.txt --strict --no-deps --disable-pip
 
   demo:
     name: Demo services · lint + import check
