@@ -39,6 +39,7 @@ celery_app.conf.update(
         "app.workers.tasks_maintenance",
         "app.workers.tasks_services",
         "app.workers.tasks_incidents",
+        "app.workers.tasks_ai_actions",
     ],
     beat_schedule={
         "evaluate-rules": {
