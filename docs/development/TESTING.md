@@ -100,7 +100,8 @@ After `docker compose up`, sign in as the demo owner (`admin@sentinel.dev` / `se
    `database_slowdown`, `bad_deployment`, `memory_pressure`:
 
    ```bash
-   curl -X POST -H "Authorization: Bearer demo-sandbox-token-change-me" -H "content-type: application/json" \
+   TOKEN=$(grep '^SENTINEL_SANDBOX_CONTROLLER_TOKEN=' .env | cut -d= -f2-)   # the chaos controller's token
+   curl -X POST -H "Authorization: Bearer $TOKEN" -H "content-type: application/json" \
      -d '{"duration_seconds": 600}' http://127.0.0.1:8095/scenarios/elevated_error_rate/start
    ```
 
