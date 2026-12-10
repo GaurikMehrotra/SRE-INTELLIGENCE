@@ -17,5 +17,7 @@ grep -q "demo-alertmanager-token-change-me" infra/observability/alertmanager/ale
 
 compose=(docker compose --env-file "$ENV_FILE" -f docker-compose.yml -f docker-compose.prod.yml)
 "${compose[@]}" config -q
-"${compose[@]}" up -d --build --wait
+"${compose[@]}" up -d --build
+# Wait only on long-running services: one-shot containers (migrate, volume-init) exit by design.
+"${compose[@]}" up -d --wait api frontend caddy
 "${compose[@]}" ps
