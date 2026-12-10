@@ -157,7 +157,7 @@ async def seed_demo() -> None:
                 environment="demo",
                 team_id=teams[team].id,
                 is_sandbox=sandbox,
-                health_url=f"http://{name}:8000/healthz" if kind == "application" else None,
+                health_url=f"http://{name}:8000/health" if kind == "application" else None,
                 tags=["demo"],
                 metadata_={},
             )
