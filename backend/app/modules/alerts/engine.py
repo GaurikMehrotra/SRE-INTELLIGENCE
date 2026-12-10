@@ -200,7 +200,12 @@ async def _evaluate(db: AsyncSession, org: Organization, summary: EvalSummary) -
     finally:
         await tel.aclose()
 
-    for rule in rules:
+    # Firing signals are ingested after the pass, deepest dependency first, so that a cascade groups into
+    # one incident regardless of rule or service order: each caller's alert then finds the open incident
+    # of the callee next to it (grouping links an alert to an incident on the same or a neighbouring service).
+    depth = await dependency_depths(db, org.id)
+    firing: list[tuple[int, int, str, ingest.AlertSignal, AlertRuleState]] = []
+    for rule_index, rule in enumerate(rules):
         targets = (
             [services[rule.service_id]] if rule.service_id in services else ([] if rule.service_id else apps)
         )
@@ -233,12 +238,7 @@ async def _evaluate(db: AsyncSession, org: Organization, summary: EvalSummary) -
             ).inc()
             sig = _signal(rule, svc, value, worst.get(svc.name), st)
             if tr.fire or tr.still_firing:
-                out = await ingest.ingest(db, org, sig)
-                st.alert_id = out.alert.id
-                if out.created:
-                    summary.fired += 1
-                    if out.incident_id:
-                        summary.incidents.append(str(out.incident_id))
+                firing.append((depth.get(svc.id, 0), rule_index, svc.name, sig, st))
             elif tr.resolve and st.alert_id:
                 alert = await db.get(Alert, st.alert_id)
                 if alert is not None and await ingest.resolve(db, alert, at=t):
@@ -252,7 +252,36 @@ async def _evaluate(db: AsyncSession, org: Organization, summary: EvalSummary) -
                     db, org, _no_data_signal(rule, svc, policy.no_data_evaluations), t
                 )
         rule.last_evaluated_at = t
+
+    for _depth, _rule_index, _name, sig, st in sorted(firing, key=lambda f: f[:3]):
+        out = await ingest.ingest(db, org, sig)
+        st.alert_id = out.alert.id
+        if out.created:
+            summary.fired += 1
+            if out.incident_id:
+                summary.incidents.append(str(out.incident_id))
     return summary
+
+
+async def dependency_depths(db: AsyncSession, org_id: uuid.UUID) -> dict[uuid.UUID, int]:
+    """Longest call chain below each service (0 = calls nothing). Cycles are cut where they close."""
+    from app.modules.services import service as services_svc
+
+    callees: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for e in await services_svc.edges(db, org_id):
+        callees.setdefault(e.source_service_id, set()).add(e.target_service_id)
+    memo: dict[uuid.UUID, int] = {}
+
+    def visit(node: uuid.UUID, path: frozenset[uuid.UUID]) -> int:
+        if node in memo:
+            return memo[node]
+        below = [visit(c, path | {node}) + 1 for c in callees.get(node, ()) if c not in path and c != node]
+        memo[node] = max(below, default=0)
+        return memo[node]
+
+    for n in list(callees):
+        visit(n, frozenset())
+    return memo
 
 
 def _signal(

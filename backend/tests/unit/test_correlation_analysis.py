@@ -58,3 +58,34 @@ def test_insufficient_without_candidates_or_with_backend_gap() -> None:
 
 def test_log_signature_strips_ids() -> None:
     assert a.log_signature('{"message": "order 12345 failed for abcdef1234"}') == "order # failed for #"
+
+
+def test_equal_scores_rank_the_callee_before_its_caller() -> None:
+    # Two external dependencies seen through the same caller. 'aaa' calls 'zzz': its -0.1 for an unhealthy
+    # dependency is offset by a log line (+0.05) and one of three error traces (+0.05), so both score 0.3.
+    # 'zzz' failing explains 'aaa' failing and must rank first (name order would put 'aaa' first).
+    evidence = [
+        ev("E1", "metric", "gw", 30, signal="dependency_error_rate", target="aaa"),
+        ev("E2", "metric", "gw", 30, signal="dependency_error_rate", target="zzz"),
+        ev("E3", "log", "aaa", 30, anomalous=False),
+        ev("E4", "trace", "gw", 30, culprit_service="aaa"),
+        ev("E5", "trace", "gw", 30, culprit_service="gw"),
+        ev("E6", "trace", "gw", 30, culprit_service="gw"),
+    ]
+    down = {"gw": {"aaa"}, "aaa": {"zzz"}}
+    cands, _ = a.rank_candidates(evidence, downstream=down, onset=T0, external={"aaa", "zzz"})
+    by = {c.service: c for c in cands}
+    assert by["aaa"].score == by["zzz"].score
+    order = [c.service for c in cands]
+    assert order.index("zzz") < order.index("aaa")
+
+
+def test_call_depths_handle_chains_and_cycles() -> None:
+    assert a._call_depths({"gw": {"orders"}, "orders": {"pay"}, "pay": {"partner"}}) == {
+        "partner": 0,
+        "pay": 1,
+        "orders": 2,
+        "gw": 3,
+    }
+    cyc = a._call_depths({"a": {"b"}, "b": {"a"}})
+    assert set(cyc) == {"a", "b"} and max(cyc.values()) == 1
