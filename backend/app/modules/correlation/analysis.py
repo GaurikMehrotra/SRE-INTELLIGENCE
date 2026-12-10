@@ -292,7 +292,10 @@ def rank_candidates(
             Candidate(svc, kind, round(min(score, 1.0), 3), rationale, list(dict.fromkeys(support)), contra)
         )
 
-    cands.sort(key=lambda c: (-c.score, c.service))
+    # Equal scores: the service deeper in the call graph first. A callee's failure explains its callers'
+    # symptoms, not the other way round; the name only breaks ties between unrelated services.
+    depth = _call_depths(downstream)
+    cands.sort(key=lambda c: (-c.score, depth.get(c.service, 0), c.service))
     if len(cands) >= 2:
         top, second = cands[0], cands[1]
         related = _reaches(downstream, top.service, second.service) or _reaches(
@@ -328,6 +331,23 @@ def rank_candidates(
 def _refs(c: dict[str, object]) -> list[str]:
     refs = c.get("refs")
     return [str(r) for r in refs] if isinstance(refs, list) else []
+
+
+def _call_depths(downstream: dict[str, set[str]]) -> dict[str, int]:
+    """Longest call chain below each service (0 = calls nothing); cycles are cut where they close."""
+    memo: dict[str, int] = {}
+
+    def visit(node: str, path: frozenset[str]) -> int:
+        if node not in memo:
+            below = [
+                visit(c, path | {node}) + 1 for c in downstream.get(node, ()) if c not in path and c != node
+            ]
+            memo[node] = max(below, default=0)
+        return memo[node]
+
+    for n in list(downstream):
+        visit(n, frozenset())
+    return memo
 
 
 def _reaches(downstream: dict[str, set[str]], src: str, dst: str) -> bool:
