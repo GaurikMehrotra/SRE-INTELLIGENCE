@@ -11,6 +11,7 @@ from typing import Any
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import rows_to_dict
 from app.core.deps import TenantContext
 from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.core.rbac import P
@@ -95,8 +96,8 @@ async def draft(db: AsyncSession, inc: Incident) -> dict[str, Any]:
                     }
                 )
                 refs.add(item["ref"])
-    timeline.sort(key=lambda x: x["at"])
-    hypotheses = []
+    timeline.sort(key=lambda x: str(x["at"]))
+    hypotheses: list[dict[str, Any]] = []
     if run:
         for c in run.candidate_causes[:3]:
             conf = "medium" if c.get("score", 0) >= 0.65 and run.sufficiency.get("sufficient") else "low"
@@ -252,7 +253,9 @@ async def to_out(ctx: TenantContext, pm: Postmortem) -> PostmortemOut:
     )
     labels = await orgs.user_labels(ctx.db, {r.reviewer_id for r in reviews if r.reviewer_id})
     o.reviews = [
-        ReviewOut.model_validate(r).model_copy(update={"reviewer_label": labels.get(r.reviewer_id, "")})
+        ReviewOut.model_validate(r).model_copy(
+            update={"reviewer_label": labels.get(r.reviewer_id, "") if r.reviewer_id else ""}
+        )
         for r in reviews
     ]
     o.follow_ups = await follow_up_out(
@@ -276,7 +279,7 @@ async def list_pms(ctx: TenantContext, status: str | None) -> list[PostmortemOut
         stmt = stmt.where(Postmortem.status == status)
     rows = list((await ctx.db.execute(stmt.order_by(Postmortem.created_at.desc()).limit(200))).scalars())
     nums = (
-        dict(
+        rows_to_dict(
             (
                 await ctx.db.execute(
                     select(Incident.id, Incident.number).where(Incident.id.in_([p.incident_id for p in rows]))
@@ -465,7 +468,7 @@ async def follow_up_out(ctx: TenantContext, items: list[FollowUpTask]) -> list[F
     labels = await orgs.user_labels(ctx.db, {f.owner_id for f in items if f.owner_id})
     inc_ids = {f.incident_id for f in items if f.incident_id}
     nums = (
-        dict(
+        rows_to_dict(
             (await ctx.db.execute(select(Incident.id, Incident.number).where(Incident.id.in_(inc_ids)))).all()
         )
         if inc_ids

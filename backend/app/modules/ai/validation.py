@@ -167,9 +167,7 @@ def _investigation(v: Validator, out: InvestigationOutput) -> None:
     queries = []
     for i, q in enumerate(out.suggested_queries):
         try:
-            model = QUERY_MODELS[q.kind]
-            spec = model.model_validate(q.spec)
-            q.spec = spec.model_dump(mode="json", exclude_none=True)
+            q.spec = QUERY_MODELS[q.kind].model_validate(q.spec).model_dump(mode="json", exclude_none=True)
             queries.append(q)
         except ValidationError as exc:
             v.issue("invalid_query", exc.errors()[0].get("msg", "invalid query"), f"suggested_queries[{i}]")

@@ -188,3 +188,8 @@ async def bind_tenant_now(
         text("SELECT set_config('app.org_id', :org, true), set_config('app.bypass_rls', :bp, true)"),
         {"org": str(org_id) if org_id else "", "bp": "on" if bypass_rls else "off"},
     )
+
+
+def rows_to_dict(rows: Any) -> dict[Any, Any]:
+    """``{first: second}`` from 2-column result rows (typed helper; ``dict(rows)`` confuses mypy)."""
+    return {r[0]: r[1] for r in rows}

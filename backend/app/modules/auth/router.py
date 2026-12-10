@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import timedelta
+from typing import Any
 
 from fastapi import APIRouter, Request, Response
 from sqlalchemy import select
@@ -39,7 +40,7 @@ REFRESH_PATH = "/api/v1/auth"
 
 def set_auth_cookies(response: Response, access: str, refresh: str) -> None:
     s = get_settings()
-    common = {"secure": s.cookie_secure, "samesite": "lax", "domain": s.cookie_domain}
+    common: dict[str, Any] = {"secure": s.cookie_secure, "samesite": "lax", "domain": s.cookie_domain}
     response.set_cookie(
         ACCESS_COOKIE, access, httponly=True, path="/", max_age=s.access_token_ttl_minutes * 60, **common
     )

@@ -315,8 +315,8 @@ async def preview(db: AsyncSession, org: Organization, rule: AlertRule) -> dict[
             "service": s.name,
             "value": values.get(s.name),
             "breach": values.get(s.name) is not None
-            and breach(values[s.name], rule.comparator, rule.threshold),
-        }  # type: ignore[arg-type]
+            and breach(values[s.name], rule.comparator, rule.threshold),  # type: ignore[arg-type]
+        }
         for s in targets
     ]
     return {

@@ -86,4 +86,4 @@ def create_app() -> FastAPI:
     return app
 
 
-app = create_app()
+app = create_app()  # type: ignore[assignment]  # ASGI entry point "app.main:app"

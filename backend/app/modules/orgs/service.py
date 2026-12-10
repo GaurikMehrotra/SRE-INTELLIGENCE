@@ -8,12 +8,12 @@ from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.db import bind_tenant_now
+from app.core.db import bind_tenant_now, rows_to_dict
 from app.core.deps import Principal, TenantContext
 from app.core.email import enqueue_email
 from app.core.errors import Conflict, Forbidden, NotFound, QuotaExceeded, ValidationFailed
@@ -332,7 +332,7 @@ async def remove_member(ctx: TenantContext, membership_id: uuid.UUID) -> None:
         if await _owner_count(ctx.db, ctx.org_id) <= 1:
             raise Conflict("An organization must keep at least one Owner", code="last_owner")
     await ctx.db.execute(
-        TeamMember.__table__.delete().where(TeamMember.org_id == ctx.org_id, TeamMember.user_id == m.user_id)
+        delete(TeamMember).where(TeamMember.org_id == ctx.org_id, TeamMember.user_id == m.user_id)
     )
     await ctx.db.delete(m)
     await audit.record(
@@ -538,7 +538,7 @@ async def list_teams(ctx: TenantContext) -> list[TeamOut]:
             .where(TeamMember.org_id == ctx.org_id)
         )
     ).all()
-    counts = dict(
+    counts = rows_to_dict(
         (
             await ctx.db.execute(
                 select(Service.team_id, func.count())
@@ -651,7 +651,7 @@ async def add_team_member(ctx: TenantContext, team_id: uuid.UUID, user_id: uuid.
 async def remove_team_member(ctx: TenantContext, team_id: uuid.UUID, user_id: uuid.UUID) -> None:
     team = await get_team(ctx, team_id)
     await ctx.db.execute(
-        TeamMember.__table__.delete().where(TeamMember.team_id == team.id, TeamMember.user_id == user_id)
+        delete(TeamMember).where(TeamMember.team_id == team.id, TeamMember.user_id == user_id)
     )
     await audit.record(
         ctx.db,

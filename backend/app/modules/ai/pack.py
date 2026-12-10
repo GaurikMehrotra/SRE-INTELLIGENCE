@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import rows_to_dict
 from app.core.redaction import injection_scan, redact_text, redact_value
 from app.modules.correlation.models import CorrelationRun
 from app.modules.correlation.service import latest_succeeded
@@ -76,7 +77,7 @@ def _excerpt(kind: str, data: dict[str, Any]) -> str:
 
 async def build(db: AsyncSession, inc: Incident) -> EvidencePack:
     run: CorrelationRun | None = await latest_succeeded(db, inc.id)
-    names = dict(
+    names = rows_to_dict(
         (await db.execute(select(Service.id, Service.name).where(Service.org_id == inc.org_id))).all()
     )
     rows = list(

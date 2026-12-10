@@ -39,7 +39,7 @@ class AcceptIn(BaseModel):
 
 @router.get("", response_model=list[OrgOut])
 async def list_orgs(principal: CurrentPrincipal, db: DB) -> list[OrgOut]:
-    return await service.list_user_orgs(db, principal.user_id)
+    return await service.list_user_orgs(db, principal.user.id)
 
 
 @router.post("", response_model=OrgOut, status_code=201)

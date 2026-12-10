@@ -85,7 +85,7 @@ async def run(ctx: TenantContext, action_type: str, p: dict[str, Any]) -> tuple[
             )
             return summary, res.model_dump(mode="json")
         if action_type == "query_logs":
-            res = await tel.logs(
+            logs = await tel.logs(
                 LogQuery(
                     services=[svc.name],
                     start=t - timedelta(minutes=p.get("minutes", 30)),
@@ -95,9 +95,9 @@ async def run(ctx: TenantContext, action_type: str, p: dict[str, Any]) -> tuple[
                     limit=100,
                 )
             )
-            return f"{len(res.entries)} log line(s) for {svc.name}", res.model_dump(mode="json")
+            return f"{len(logs.entries)} log line(s) for {svc.name}", logs.model_dump(mode="json")
         if action_type == "search_traces":
-            res = await tel.search_traces(
+            found = await tel.search_traces(
                 TraceQuery(
                     services=[svc.name],
                     start=t - timedelta(minutes=p.get("minutes", 30)),
@@ -107,7 +107,7 @@ async def run(ctx: TenantContext, action_type: str, p: dict[str, Any]) -> tuple[
                     limit=20,
                 )
             )
-            return f"{len(res.traces)} trace(s) for {svc.name}", res.model_dump(mode="json")
+            return f"{len(found.traces)} trace(s) for {svc.name}", found.model_dump(mode="json")
     finally:
         await tel.aclose()
     raise NotFound(f"Unknown diagnostic {action_type}")

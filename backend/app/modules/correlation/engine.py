@@ -18,6 +18,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import rows_to_dict
 from app.core.errors import UpstreamUnavailable, ValidationFailed
 from app.core.logging import get_logger
 from app.core.metrics import CORRELATION_DURATION
@@ -146,7 +147,9 @@ async def _graph(db: AsyncSession, org_id: uuid.UUID) -> tuple[dict[str, set[str
             ServiceDependency.org_id == org_id, ServiceDependency.is_active.is_(True)
         )
     )
-    names = dict((await db.execute(select(Service.id, Service.name).where(Service.org_id == org_id))).all())
+    names = rows_to_dict(
+        (await db.execute(select(Service.id, Service.name).where(Service.org_id == org_id))).all()
+    )
     down: dict[str, set[str]] = defaultdict(set)
     up: dict[str, set[str]] = defaultdict(set)
     for s, t in rows:
@@ -352,7 +355,7 @@ async def _traces(
         return
     details = await asyncio.gather(*(tel.trace(t.trace_id) for t in res.traces[:5]), return_exceptions=True)
     for summary, d in zip(res.traces[:5], details, strict=False):
-        if isinstance(d, Exception):
+        if isinstance(d, BaseException):
             continue
         culprit = next((s for s in d.spans if s.span_id == d.culprit_span_id), None)
         culprit_svc = None
@@ -520,9 +523,9 @@ async def correlate(db: AsyncSession, org: Organization, run: CorrelationRun) ->
             split = inc.started_at - timedelta(minutes=2)
             anomalies = await _metrics(col, tel, considered, start, end, split)
             onset_candidates = [a.onset for a in anomalies if a.anomalous and a.onset]
-            onset = min(onset_candidates) if onset_candidates else inc.started_at
-            await _logs(col, tel, considered, max(start, onset - timedelta(minutes=5)), end)
-            await _traces(col, tel, primary or considered, max(start, onset - timedelta(minutes=2)), end)
+            first = min(onset_candidates) if onset_candidates else inc.started_at
+            await _logs(col, tel, considered, max(start, first - timedelta(minutes=5)), end)
+            await _traces(col, tel, primary or considered, max(start, first - timedelta(minutes=2)), end)
         finally:
             await tel.aclose()
     onset_list = [a.onset for a in anomalies if a.anomalous and a.onset]
@@ -559,7 +562,7 @@ async def correlate(db: AsyncSession, org: Organization, run: CorrelationRun) ->
             for i in col.items
             if i.occurred_at and (i.is_anomalous or i.kind in ("deployment", "dependency"))
         ),
-        key=lambda x: x["at"],
+        key=lambda x: str(x["at"]),
     )
     run.onset_at = onset
     run.gaps = col.gaps
