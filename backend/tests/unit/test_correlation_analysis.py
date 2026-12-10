@@ -89,3 +89,33 @@ def test_call_depths_handle_chains_and_cycles() -> None:
     }
     cyc = a._call_depths({"a": {"b"}, "b": {"a"}})
     assert set(cyc) == {"a", "b"} and max(cyc.values()) == 1
+
+
+def test_deploys_without_symptoms_are_context_and_do_not_stack() -> None:
+    # Observed in the integration run: payment had a bad deploy, its rollback and a re-deploy in the half hour
+    # before an unrelated fault on orders. Three +0.25 bonuses made symptom-free payment the top candidate.
+    onset = T0 + timedelta(minutes=30)
+    evidence = [
+        ev("E1", "metric", "orders", 30, signal="error_rate"),
+        ev("E2", "deployment", "payment", 8, score=0.3, anomalous=False),
+        ev("E3", "deployment", "payment", 12, score=0.3, anomalous=False),
+        ev("E4", "deployment", "payment", 20, score=0.3, anomalous=False),
+    ]
+    down = {"orders": {"payment"}}
+    cands, _ = a.rank_candidates(evidence, downstream=down, onset=onset, external=set())
+    assert [c.service for c in cands] == ["orders"]
+
+    # With a symptom of its own, the deployed service is a candidate, but three deploys count once.
+    one = [
+        ev("E1", "metric", "pay", 30, signal="error_rate"),
+        ev("E2", "deployment", "pay", 20, anomalous=False),
+    ]
+    three = [
+        *one,
+        ev("E3", "deployment", "pay", 8, anomalous=False),
+        ev("E4", "deployment", "pay", 12, anomalous=False),
+    ]
+    s1 = a.rank_candidates(one, downstream={}, onset=onset, external=set())[0][0]
+    s3 = a.rank_candidates(three, downstream={}, onset=onset, external=set())[0][0]
+    assert s1.kind == s3.kind == "deployment" and s1.score == s3.score
+    assert {"E2", "E3", "E4"} <= set(s3.supporting_refs)
