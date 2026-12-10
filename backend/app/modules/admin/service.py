@@ -28,6 +28,7 @@ from app.core.errors import (
     ValidationFailed,
 )
 from app.core.http import ensure_safe_target
+from app.core.pagination import LIKE_ESCAPE, contains_pattern, prefix_pattern
 from app.core.rbac import ROLE_RANK, Role
 from app.core.security import generate_api_key, generate_token, hash_token
 from app.modules.admin.models import ApiKey, DataExport, Integration
@@ -457,9 +458,14 @@ async def search_audit(
 ) -> AuditPage:
     stmt = select(AuditEvent).where(AuditEvent.org_id == ctx.org_id)
     if actor:
-        stmt = stmt.where(or_(AuditEvent.actor_label.ilike(f"%{actor}%"), AuditEvent.actor_type == actor))
+        stmt = stmt.where(
+            or_(
+                AuditEvent.actor_label.ilike(contains_pattern(actor), escape=LIKE_ESCAPE),
+                AuditEvent.actor_type == actor,
+            )
+        )
     if action:
-        stmt = stmt.where(AuditEvent.action.like(f"{action}%"))
+        stmt = stmt.where(AuditEvent.action.like(prefix_pattern(action), escape=LIKE_ESCAPE))
     if resource_type:
         stmt = stmt.where(AuditEvent.resource_type == resource_type)
     if resource_id:
@@ -469,7 +475,7 @@ async def search_audit(
     if until:
         stmt = stmt.where(AuditEvent.created_at < until)
     if q:
-        stmt = stmt.where(AuditEvent.summary.ilike(f"%{q}%"))
+        stmt = stmt.where(AuditEvent.summary.ilike(contains_pattern(q), escape=LIKE_ESCAPE))
     if cursor:
         try:
             ts, cid = base64.urlsafe_b64decode(cursor.encode()).decode().split("|")

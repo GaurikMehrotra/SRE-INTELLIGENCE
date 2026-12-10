@@ -30,3 +30,25 @@ async def paginate(db: AsyncSession, stmt: Select[Any], params: PageParams) -> t
     total = (await db.execute(select(func.count()).select_from(stmt.order_by(None).subquery()))).scalar_one()
     rows = (await db.execute(stmt.limit(params.limit).offset(params.offset))).scalars().all()
     return list(rows), int(total)
+
+
+LIKE_ESCAPE = "\\"
+
+
+def contains_pattern(term: str, *, max_len: int = 100) -> str:
+    """``%term%`` for LIKE/ILIKE with ``%``, ``_`` and the escape character matched literally.
+
+    Use with ``column.ilike(contains_pattern(q), escape=LIKE_ESCAPE)``.
+    """
+    t = term.strip()[:max_len]
+    t = (
+        t.replace(LIKE_ESCAPE, LIKE_ESCAPE * 2)
+        .replace("%", LIKE_ESCAPE + "%")
+        .replace("_", LIKE_ESCAPE + "_")
+    )
+    return f"%{t}%"
+
+
+def prefix_pattern(term: str, *, max_len: int = 100) -> str:
+    """``term%`` with LIKE wildcards in ``term`` matched literally (see ``contains_pattern``)."""
+    return contains_pattern(term, max_len=max_len)[1:]
