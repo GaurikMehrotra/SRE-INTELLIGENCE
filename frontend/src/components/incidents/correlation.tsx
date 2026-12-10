@@ -14,7 +14,7 @@ import { P } from "@/lib/permissions";
 import { useOrg } from "@/lib/session";
 import { fmtDate } from "@/lib/utils";
 
-type Candidate = { service: string; kind: string; score: number; rationale: string; supporting_refs: string[]; contradicting_refs: string[] };
+type Candidate = { service: string; kind: string; score: number; rationale: string[] | string; supporting_refs: string[]; contradicting_refs: string[] };
 type Detail = { detail: string; refs?: string[]; service?: string; kind?: string };
 type Sufficiency = { sufficient: boolean; confidence: string; reasons: string[]; evidence_kinds: string[] };
 type TL = { at: string; kind: string; ref: string; service: string | null; title: string };
@@ -143,7 +143,15 @@ export function CorrelationPanel({ incidentId }: { incidentId: string }) {
                       <Badge>{c.kind.replace(/_/g, " ")}</Badge>
                       <span className="text-fg-muted">score {c.score.toFixed(2)}</span>
                     </div>
-                    <p>{c.rationale}</p>
+                    {Array.isArray(c.rationale) ? (
+                      <ul className="list-disc space-y-0.5 pl-5">
+                        {c.rationale.map((r, j) => (
+                          <li key={j}>{r}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>{c.rationale}</p>
+                    )}
                     <div className="flex flex-wrap gap-3 text-xs">
                       {c.supporting_refs.length > 0 && (
                         <span>
