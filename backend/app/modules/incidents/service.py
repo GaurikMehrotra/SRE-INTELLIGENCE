@@ -18,7 +18,7 @@ from app.core.db import rows_to_dict
 from app.core.deps import Principal, TenantContext
 from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.core.metrics import INCIDENTS_CREATED
-from app.core.pagination import PageParams, paginate
+from app.core.pagination import LIKE_ESCAPE, PageParams, contains_pattern, paginate
 from app.core.rbac import P, Role
 from app.modules.alerts import severity as sev
 from app.modules.alerts.models import Alert
@@ -244,8 +244,11 @@ async def list_incidents(
             )
         )
     if q:
-        term = f"%{q.strip()[:100]}%"
-        cond: list[Any] = [Incident.title.ilike(term), Incident.description.ilike(term)]
+        term = contains_pattern(q)
+        cond: list[Any] = [
+            Incident.title.ilike(term, escape=LIKE_ESCAPE),
+            Incident.description.ilike(term, escape=LIKE_ESCAPE),
+        ]
         if q.strip().lstrip("#").isdigit():
             cond.append(Incident.number == int(q.strip().lstrip("#")))
         stmt = stmt.where(or_(*cond))

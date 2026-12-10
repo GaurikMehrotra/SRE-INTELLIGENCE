@@ -9,7 +9,7 @@ from sqlalchemy import Select, func, or_, select
 from app.core.db import rows_to_dict
 from app.core.deps import TenantContext
 from app.core.errors import Conflict, NotFound, QuotaExceeded, ValidationFailed
-from app.core.pagination import PageParams, paginate
+from app.core.pagination import LIKE_ESCAPE, PageParams, contains_pattern, paginate
 from app.modules.alerts import engine, ingest
 from app.modules.alerts.models import Alert, AlertRule, AlertRuleState
 from app.modules.alerts.schemas import (
@@ -219,8 +219,12 @@ async def list_alerts(
     if incident_id:
         stmt = stmt.where(Alert.incident_id == incident_id)
     if q:
-        term = f"%{q.strip()[:100]}%"
-        stmt = stmt.where(or_(Alert.title.ilike(term), Alert.description.ilike(term)))
+        term = contains_pattern(q)
+        stmt = stmt.where(
+            or_(
+                Alert.title.ilike(term, escape=LIKE_ESCAPE), Alert.description.ilike(term, escape=LIKE_ESCAPE)
+            )
+        )
     stmt = stmt.order_by(Alert.last_seen_at.desc())
     rows, total = await paginate(ctx.db, stmt, params)
     return await alert_out(ctx, rows), total

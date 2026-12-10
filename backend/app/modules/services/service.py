@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import rows_to_dict
 from app.core.deps import TenantContext
 from app.core.errors import Conflict, NotFound, QuotaExceeded, UpstreamUnavailable, ValidationFailed
+from app.core.pagination import LIKE_ESCAPE, contains_pattern
 from app.modules.alerts.models import Alert
 from app.modules.audit import service as audit
 from app.modules.incidents.models import OPEN_STATUSES, Incident, IncidentService
@@ -122,7 +123,10 @@ async def list_services(
         .where(Service.org_id == ctx.org_id)
     )
     if q:
-        stmt = stmt.where(Service.name.ilike(f"%{q}%") | Service.display_name.ilike(f"%{q}%"))
+        stmt = stmt.where(
+            Service.name.ilike(contains_pattern(q), escape=LIKE_ESCAPE)
+            | Service.display_name.ilike(contains_pattern(q), escape=LIKE_ESCAPE)
+        )
     if status:
         stmt = stmt.where(Service.status == status)
     if team_id:
