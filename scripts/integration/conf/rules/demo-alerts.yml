@@ -1,0 +1,25 @@
+# Prometheus-native alert rules for the demo environment. They reach SENTINEL through Alertmanager's
+# webhook and exercise the external alert ingestion + deduplication path (SENTINEL's own detection engine
+# evaluates its configurable rules independently).
+groups:
+  - name: demo-slo
+    rules:
+      - alert: ServiceDown
+        expr: up{job="demo-services"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          sentinel_tenant: demo
+        annotations:
+          summary: "{{ $labels.service }} is not being scraped"
+          description: "Prometheus cannot scrape {{ $labels.service }} for 1 minute."
+      - alert: HighErrorBudgetBurn
+        expr: |
+          sum by (service, sentinel_tenant) (rate(sentinel_http_requests_total{status_class="5xx"}[5m]))
+            / clamp_min(sum by (service, sentinel_tenant) (rate(sentinel_http_requests_total[5m])), 1e-9) > 0.1
+        for: 2m
+        labels:
+          severity: high
+        annotations:
+          summary: "{{ $labels.service }} 5xx ratio above 10% for 2m"
+          description: "Fast error-budget burn for {{ $labels.service }}."
