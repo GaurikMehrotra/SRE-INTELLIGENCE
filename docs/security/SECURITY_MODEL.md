@@ -29,6 +29,12 @@
    org's telemetry integration) and are restricted to services registered in that org.
 5. **Caches and rate limits** — Redis keys are prefixed with the org ID.
 
+**Deliberate RLS exemptions.** `memberships` and `invitations` carry `org_id` but have no RLS policy. They
+are read *before* a tenant is bound — to resolve which orgs a user belongs to, and to look up an invitation by
+its token hash — so an org-scoped policy would make that lookup impossible. Every access path filters on
+`user_id` or the token hash plus `org_id` in the repository code, and the API returns 404 for foreign ids
+(covered by `tests/integration/test_security.py::test_foreign_ids_and_orgs_are_not_found`).
+
 ## 3. Roles and permissions
 
 Permissions are checked in the backend with `require_permission(...)`; the frontend only hides controls.
@@ -83,13 +89,36 @@ Additional rules enforced in services:
   and phone numbers. Applied when evidence snapshots are stored and again before any LLM call.
 - Application logs never contain passwords, tokens or secrets (structlog processor drops known keys).
 
+## 4a. Outbound requests (SSRF)
+
+Org admins supply URLs (Prometheus, Loki, Tempo, Grafana, sandbox controller, LLM base URL). They are checked
+twice (`app/core/http.py`):
+
+- **At save time** — schemas use `SafeUrl`, which runs `validate_outbound_url`: http/https only, no
+  credentials in the URL, and the host may not be a cloud metadata name or address (`169.254.169.254`,
+  `fd00:ec2::254`, `100.100.100.200`, `metadata.google.internal`, …), link-local, multicast, unspecified or
+  reserved. Private and loopback addresses stay allowed because self-hosted telemetry normally lives on a
+  private network. `SENTINEL_OUTBOUND_ALLOWED_HOSTS`, when set, restricts hosts to that list.
+- **At use time** — `ensure_safe_target` repeats the check and also resolves the hostname, refusing it if any
+  resolved address is blocked. Telemetry adapters turn a refusal into a `target_not_allowed` gap, which the
+  correlation engine records rather than failing.
+
+Known limitation: the DNS check and the request resolve the name separately, so a DNS-rebinding server could
+answer differently between the two. Pin an allow-list in production to close that gap.
+
+## 4b. Audit log integrity
+
+`audit_events` is append-only for the application. Migration `0003` revokes `UPDATE` from the app role and
+adds a `BEFORE UPDATE` trigger that raises for every role, including the owner. `DELETE` stays possible for the
+retention job and for org purge; the retention window is documented in `docs/operations/DATA_RETENTION.md`.
+
 ## 5. Threat model (STRIDE)
 
 | # | Threat | Vector | Mitigation |
 |---|---|---|---|
 | S1 | Spoofing a user | Credential stuffing | Argon2id, lockout, rate limits, session revocation, email verification |
 | S2 | Spoofed webhook alerts/deployments | Unauthenticated POST | Per-integration tokens, constant-time compare, payload schema validation, audit |
-| T1 | Tampering with incident record | Direct API misuse | RBAC, state machine validation, audit trail, append-only timeline |
+| T1 | Tampering with incident record | Direct API misuse | RBAC, state machine validation, append-only audit trail enforced in the database (§4b), append-only timeline |
 | T2 | Prompt injection via logs | Attacker-controlled log lines instruct the model | Logs passed as delimited data, injection heuristics flag evidence, model cannot execute anything, output schema + evidence validation, actions need human approval |
 | R1 | Repudiation of approvals | "I never approved that" | Audit events with actor, IP, user agent, request ID; approvals stored on action records |
 | I1 | Cross-tenant data leak | IDOR, forgotten filter | Path-scoped membership checks, scoped repositories, RLS, 404 on foreign IDs |
@@ -98,7 +127,7 @@ Additional rules enforced in services:
 | D1 | DoS via expensive endpoints | Correlation/AI spam | Rate limits per user/key/org, Celery queue isolation, per-org AI budgets, task time limits |
 | E1 | Privilege escalation | Role change by non-owner | Owner-only owner grants; last-owner protection; API keys cannot be Owner |
 | E2 | Model-driven remediation | AI "decides" to restart service | AI has no tools that execute; action proposals require approval; remediation is simulate/sandbox only; sandbox requires `is_sandbox` service and sandbox integration |
-| E3 | SSRF via health URLs / integrations | User-supplied URLs | URL validation; diagnostics only call registered service health URLs; optional allow-list of hosts (`SENTINEL_OUTBOUND_ALLOWED_HOSTS`); no redirects followed |
+| E3 | SSRF via health URLs / integrations | User-supplied URLs | URL validation at save and use time, including DNS resolution, blocks metadata/link-local targets (§4a); diagnostics only call registered service health URLs; optional allow-list of hosts (`SENTINEL_OUTBOUND_ALLOWED_HOSTS`); no redirects followed |
 
 ## 6. Container and supply-chain defaults
 
