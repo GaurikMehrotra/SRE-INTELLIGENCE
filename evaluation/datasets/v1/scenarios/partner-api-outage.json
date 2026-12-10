@@ -1,0 +1,332 @@
+{
+  "id": "partner-api-outage",
+  "title": "Downstream partner API outage",
+  "category": "external",
+  "description": "The external partner API stops answering; payment-service and notification-service fail every call to it.",
+  "chaos_scenario": "downstream_api_outage",
+  "tags": [],
+  "replay": {
+    "seed": 7,
+    "topology": {
+      "api-gateway": [
+        "user-service",
+        "order-service",
+        "inventory-service"
+      ],
+      "order-service": [
+        "user-service",
+        "inventory-service",
+        "payment-service"
+      ],
+      "payment-service": [
+        "partner-api"
+      ],
+      "notification-service": [
+        "partner-api"
+      ],
+      "user-service": [],
+      "inventory-service": []
+    },
+    "external": [
+      "partner-api"
+    ],
+    "series": [
+      {
+        "service": "api-gateway",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002,
+        "fault": 0.35,
+        "onset_offset_s": 30
+      },
+      {
+        "service": "api-gateway",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02
+      },
+      {
+        "service": "api-gateway",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "api-gateway",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "api-gateway",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "order-service",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002,
+        "fault": 0.45,
+        "onset_offset_s": 15
+      },
+      {
+        "service": "order-service",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02
+      },
+      {
+        "service": "order-service",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "order-service",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "order-service",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "order-service",
+        "signal": "db_connections_saturation",
+        "baseline": 0.2,
+        "noise": 0.03
+      },
+      {
+        "service": "payment-service",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002,
+        "fault": 0.6
+      },
+      {
+        "service": "payment-service",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02
+      },
+      {
+        "service": "payment-service",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "payment-service",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "payment-service",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "payment-service",
+        "signal": "db_connections_saturation",
+        "baseline": 0.2,
+        "noise": 0.03
+      },
+      {
+        "service": "inventory-service",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002
+      },
+      {
+        "service": "inventory-service",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02
+      },
+      {
+        "service": "inventory-service",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "inventory-service",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "inventory-service",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "inventory-service",
+        "signal": "db_connections_saturation",
+        "baseline": 0.2,
+        "noise": 0.03
+      },
+      {
+        "service": "user-service",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002
+      },
+      {
+        "service": "user-service",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02
+      },
+      {
+        "service": "user-service",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "user-service",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "user-service",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "user-service",
+        "signal": "db_connections_saturation",
+        "baseline": 0.2,
+        "noise": 0.03
+      },
+      {
+        "service": "notification-service",
+        "signal": "error_rate",
+        "baseline": 0.004,
+        "noise": 0.002
+      },
+      {
+        "service": "notification-service",
+        "signal": "latency_p95",
+        "baseline": 0.2,
+        "noise": 0.02
+      },
+      {
+        "service": "notification-service",
+        "signal": "request_rate",
+        "baseline": 25,
+        "noise": 1.5
+      },
+      {
+        "service": "notification-service",
+        "signal": "cpu_usage",
+        "baseline": 0.25,
+        "noise": 0.03
+      },
+      {
+        "service": "notification-service",
+        "signal": "memory_utilization",
+        "baseline": 0.45,
+        "noise": 0.015
+      },
+      {
+        "service": "payment-service",
+        "signal": "dependency_error_rate",
+        "target": "partner-api",
+        "baseline": 0.002,
+        "noise": 0.0015,
+        "fault": 1.0
+      },
+      {
+        "service": "notification-service",
+        "signal": "dependency_error_rate",
+        "target": "partner-api",
+        "baseline": 0.002,
+        "noise": 0.0015,
+        "fault": 1.0
+      },
+      {
+        "service": "order-service",
+        "signal": "dependency_error_rate",
+        "target": "payment-service",
+        "baseline": 0.002,
+        "noise": 0.0015,
+        "fault": 0.6,
+        "onset_offset_s": 15
+      }
+    ],
+    "events": [
+      {
+        "key": "log-partner-refused",
+        "kind": "log",
+        "service": "payment-service",
+        "offset_s": 5,
+        "title": "payment-service: 'partner-api connection refused' \u00d7520",
+        "score": 0.8,
+        "anomalous": true,
+        "data": {
+          "count": 520,
+          "signature": "partner-api connection refused"
+        }
+      },
+      {
+        "key": "trace-partner",
+        "kind": "trace",
+        "service": "api-gateway",
+        "offset_s": 60,
+        "title": "Error trace: partner-api POST /v1/payments/authorize",
+        "score": 0.7,
+        "anomalous": true,
+        "data": {
+          "trace_id": "tracepartner0000",
+          "duration_ms": 1800,
+          "error_spans": 3,
+          "services": [
+            "api-gateway",
+            "partner-api"
+          ],
+          "culprit_service": "partner-api",
+          "culprit_span": "POST /v1/payments/authorize"
+        }
+      }
+    ],
+    "gaps": []
+  },
+  "expected": {
+    "root_cause_service": "partner-api",
+    "root_cause_kinds": [
+      "external"
+    ],
+    "affected_services": [
+      "payment-service",
+      "order-service",
+      "api-gateway",
+      "notification-service"
+    ],
+    "relevant": [
+      "metric:payment-service:dependency_error_rate:partner-api",
+      "metric:notification-service:dependency_error_rate:partner-api",
+      "log-partner-refused",
+      "trace-partner"
+    ],
+    "should_abstain": false,
+    "should_detect": true,
+    "max_detection_seconds": 240,
+    "timeline_kinds": [
+      "created",
+      "alert_linked",
+      "correlation_completed"
+    ]
+  }
+}

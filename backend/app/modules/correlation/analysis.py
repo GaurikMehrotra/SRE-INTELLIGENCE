@@ -71,12 +71,15 @@ def detect_anomaly(
     floor = ABS_FLOOR.get(unit, 0.0)
     mean = statistics.fmean(base) if base else None
     std = statistics.pstdev(base) if len(base) >= 2 else 0.0
+    # Judge on the *sustained* extreme (exceeded by ≥3 points) so a single noisy sample is not an anomaly.
+    ordered = sorted((v for _, v in inc), reverse=higher_is_worse)
+    sustained = ordered[min(2, len(ordered) - 1)] if len(ordered) >= 6 else ordered[0]
     if higher_is_worse:
         peak_t, peak = max(inc, key=lambda p: p[1])
-        delta = peak - (mean if mean is not None else 0.0)
+        delta = sustained - (mean if mean is not None else 0.0)
     else:
         peak_t, peak = min(inc, key=lambda p: p[1])
-        delta = (mean if mean is not None else peak) - peak
+        delta = (mean if mean is not None else sustained) - sustained
     scale = max(std or 0.0, floor, abs(mean or 0.0) * 0.05, 1e-9)
     z = delta / scale
     rel = (delta / abs(mean)) if mean not in (None, 0.0) else None
@@ -174,6 +177,12 @@ def rank_candidates(
         if e.service:
             by_service[e.service].append(e)
     anomalous = {s for s, items in by_service.items() if any(i.is_anomalous for i in items)}
+    failing_targets: dict[str, set[str]] = defaultdict(set)  # target → callers reporting failed calls
+    for e in evidence:
+        tgt = e.data.get("target")
+        if e.kind == "metric" and e.is_anomalous and tgt and e.service:
+            failing_targets[str(tgt)].add(e.service)
+    unhealthy = anomalous | set(failing_targets)
     onsets = {
         s: min(
             (i.occurred_at for i in items if i.is_anomalous and i.kind == "metric" and i.occurred_at),
@@ -193,7 +202,9 @@ def rank_candidates(
     total_traces = sum(trace_culprits.values())
 
     for svc in sorted(
-        anomalous | {s for s in by_service if any(i.kind == "deployment" for i in by_service[s])}
+        anomalous
+        | {t for t in failing_targets if t in external}
+        | {s for s in by_service if any(i.kind == "deployment" for i in by_service[s])}
     ):
         items = by_service[svc]
         rationale: list[str] = []
@@ -216,7 +227,7 @@ def rank_candidates(
         elif svc in rank_of:
             score += 0.2
         deps = downstream.get(svc, set())
-        unhealthy_deps = deps & anomalous
+        unhealthy_deps = deps & unhealthy
         if metrics and deps and not unhealthy_deps:
             score += 0.2
             rationale.append("all of its dependencies look healthy → likely origin rather than victim")
@@ -245,6 +256,7 @@ def rank_candidates(
                         {
                             "refs": [d.ref],
                             "service": svc,
+                            "kind": "deployment_after_onset",
                             "detail": f"Deployment [{d.ref}] happened after the anomaly onset, so it cannot have caused it",
                         }
                     )
@@ -252,7 +264,11 @@ def rank_candidates(
             i for i in evidence if i.kind == "metric" and i.is_anomalous and i.data.get("target") == svc
         ]
         if dep_errs:
-            score += 0.1
+            callers = failing_targets.get(svc, set())
+            # several independent callers failing against the same dependency is strong origin evidence
+            score += 0.1 if len(callers) < 2 else 0.35
+            if not metrics and svc in external:
+                score += 0.2  # external: we can only ever observe it through its callers
             kind = "external" if svc in external else ("dependency" if kind == "errors" else kind)
             support += [i.ref for i in dep_errs[:3]]
             rationale.append(f"callers report failing calls to {svc}")
@@ -277,6 +293,21 @@ def rank_candidates(
         )
 
     cands.sort(key=lambda c: (-c.score, c.service))
+    if len(cands) >= 2:
+        top, second = cands[0], cands[1]
+        related = _reaches(downstream, top.service, second.service) or _reaches(
+            downstream, second.service, top.service
+        )
+        if not related and second.score >= 0.35 and second.score >= 0.5 * top.score:
+            contradictions.append(
+                {
+                    "refs": second.supporting_refs[:3],
+                    "service": top.service,
+                    "kind": "independent_origins",
+                    "detail": f"{second.service} also looks like an origin and is not connected to "
+                    f"{top.service} in the dependency graph: possibly two independent failures",
+                }
+            )
     if cands and total_traces:
         top_trace = trace_culprits.most_common(1)[0][0]
         if top_trace != cands[0].service and trace_culprits[top_trace] / total_traces >= 0.6:
@@ -292,6 +323,19 @@ def rank_candidates(
                 }
             )
     return cands, contradictions
+
+
+def _reaches(downstream: dict[str, set[str]], src: str, dst: str) -> bool:
+    seen, stack = set(), [src]
+    while stack:
+        cur = stack.pop()
+        for nxt in downstream.get(cur, set()):
+            if nxt == dst:
+                return True
+            if nxt not in seen:
+                seen.add(nxt)
+                stack.append(nxt)
+    return False
 
 
 @dataclass
@@ -335,8 +379,9 @@ def assess_sufficiency(
     blocking = [
         c
         for c in contradictions
-        if top.service == c.get("service") or set(c.get("refs", [])) & set(top.supporting_refs)
-    ]  # type: ignore[arg-type]
+        if c.get("kind") != "deployment_after_onset"  # rules out the deploy, not the service
+        and (top.service == c.get("service") or set(c.get("refs", [])) & set(top.supporting_refs))  # type: ignore[arg-type]
+    ]
     if blocking:
         reasons.append("Evidence for the top candidate is contradicted")
     if any(g.get("kind") == "backend_unavailable" for g in gaps):

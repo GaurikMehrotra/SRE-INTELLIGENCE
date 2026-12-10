@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import time
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
@@ -210,6 +211,33 @@ async def request_analysis(
     return analysis
 
 
+@dataclass
+class ModelRun:
+    parsed: Any
+    attempts: int
+    input_tokens: int
+    output_tokens: int
+    issues: list[dict[str, Any]]
+
+
+async def run_model(provider: Any, system: str, user: str, purpose: str, max_out: int) -> ModelRun:
+    """One completion plus at most one schema-repair attempt. Raises ParseFailure / ProviderError."""
+    result = await provider.complete(system, user, max_tokens=max_out)
+    attempts, tin, tout = result.attempts, result.input_tokens, result.output_tokens
+    issues: list[dict[str, Any]] = []
+    try:
+        parsed = validation.parse(purpose, result.text)
+    except validation.ParseFailure as first:
+        issues.append({"code": "schema_repair", "detail": str(first)[:500], "path": None})
+        repair = await provider.complete(
+            system, user + "\n\n" + prompts.repair_prompt(result.text, str(first)), max_tokens=max_out
+        )
+        attempts += repair.attempts
+        tin, tout = tin + repair.input_tokens, tout + repair.output_tokens
+        parsed = validation.parse(purpose, repair.text)
+    return ModelRun(parsed, attempts, tin, tout, issues)
+
+
 async def execute(db: AsyncSession, org: Organization, analysis_id: uuid.UUID) -> AIAnalysis:
     """Worker entry: build pack, call the model (≤1 repair), validate, persist."""
     a = await db.get(AIAnalysis, analysis_id)
@@ -259,18 +287,9 @@ async def execute(db: AsyncSession, org: Organization, analysis_id: uuid.UUID) -
             raise ProviderError("No LLM provider is configured")
         await check_budget(db, org.id, cfg, req.prompt_chars // 4, max_out)
         provider = registry.build(cfg)
-        result = await provider.complete(system, user, max_tokens=max_out)
-        req.attempts, tin, tout = result.attempts, result.input_tokens, result.output_tokens
-        try:
-            parsed = validation.parse(a.purpose, result.text)
-        except validation.ParseFailure as first:
-            issues.append({"code": "schema_repair", "detail": str(first)[:500], "path": None})
-            repair = await provider.complete(
-                system, user + "\n\n" + prompts.repair_prompt(result.text, str(first)), max_tokens=max_out
-            )
-            req.attempts += repair.attempts
-            tin, tout = tin + repair.input_tokens, tout + repair.output_tokens
-            parsed = validation.parse(a.purpose, repair.text)
+        mr = await run_model(provider, system, user, a.purpose, max_out)
+        req.attempts, tin, tout, parsed = mr.attempts, mr.input_tokens, mr.output_tokens, mr.parsed
+        issues += mr.issues
         output, v_issues = validation.validate(a.purpose, parsed, pack)
         issues += v_issues
         req.input_tokens, req.output_tokens, req.cost_usd = tin, tout, _cost(cfg, tin, tout)

@@ -243,13 +243,50 @@ async def seed_demo() -> None:
     print("demo seed complete")
 
 
+def evaluate_replay(version: str, min_pass_rate: float, output: str | None) -> int:
+    """Deterministic replay evaluation without database or stack (used by CI as a regression gate)."""
+    import json
+
+    from app.modules.evaluation import dataset, metrics, replay
+
+    ds = dataset.load(version)
+    results = []
+    for sc in ds.scenarios:
+        r = replay.run(sc)
+        ok = metrics.passed(
+            r.metrics, should_detect=sc.expected.should_detect, should_abstain=sc.expected.should_abstain
+        )
+        results.append(
+            {
+                "scenario_id": sc.id,
+                "status": "passed" if ok else "failed",
+                "category": sc.category,
+                "metrics": r.metrics,
+                "details": r.details,
+            }
+        )
+        print(f"{'PASS' if ok else 'FAIL'}  {sc.id}")
+    summary = metrics.aggregate(results)
+    print(json.dumps({k: summary[k] for k in ("scenarios", "passed", "failed", "pass_rate")}))
+    if output:
+        with open(output, "w") as fh:
+            json.dump({"dataset": version, "summary": summary, "results": results}, fh, indent=2, default=str)
+    return 0 if (summary["pass_rate"] or 0) >= min_pass_rate else 1
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("seed-demo", help="Create or update the demo org, services, integrations and runbooks")
+    ev = sub.add_parser("evaluate-replay", help="Run the deterministic replay evaluation and print a summary")
+    ev.add_argument("--dataset", default="v1")
+    ev.add_argument("--min-pass-rate", type=float, default=0.0)
+    ev.add_argument("--output", help="write full JSON results to this file")
     args = parser.parse_args(argv)
     if args.cmd == "seed-demo":
         asyncio.run(seed_demo())
+    elif args.cmd == "evaluate-replay":
+        raise SystemExit(evaluate_replay(args.dataset, args.min_pass_rate, args.output))
 
 
 if __name__ == "__main__":

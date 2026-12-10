@@ -4,10 +4,10 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, func, or_, select
 
 from app.core.deps import TenantContext
-from app.core.errors import Conflict, NotFound, ValidationFailed
+from app.core.errors import Conflict, NotFound, QuotaExceeded, ValidationFailed
 from app.core.pagination import PageParams, paginate
 from app.modules.alerts import engine, ingest
 from app.modules.alerts.models import Alert, AlertRule, AlertRuleState
@@ -21,6 +21,7 @@ from app.modules.alerts.schemas import (
 )
 from app.modules.audit import service as audit
 from app.modules.incidents.models import Incident
+from app.modules.orgs.models import OrgQuota
 from app.modules.services.models import Service
 from app.modules.telemetry import catalog
 
@@ -100,6 +101,10 @@ def _check_threshold(signal: str, comparator: str, threshold: float) -> None:
 async def create_rule(ctx: TenantContext, body: AlertRuleIn) -> AlertRule:
     await _check_service(ctx, body.service_id)
     _check_threshold(body.signal, body.comparator, body.threshold)
+    quota = await ctx.db.get(OrgQuota, ctx.org_id)
+    count = (await ctx.db.execute(select(func.count()).where(AlertRule.org_id == ctx.org_id))).scalar_one()
+    if quota and count >= quota.max_alert_rules:
+        raise QuotaExceeded(f"Alert rule limit reached ({quota.max_alert_rules})")
     rule = AlertRule(org_id=ctx.org_id, created_by=ctx.user_id, **body.model_dump())
     ctx.db.add(rule)
     await ctx.db.flush()

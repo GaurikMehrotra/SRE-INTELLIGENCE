@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     log_json: bool = True
     expose_api_docs: bool = True
     frontend_url: str = "http://localhost:3000"
+    public_api_url: str | None = None  # base for webhook URLs; defaults to frontend_url (it proxies /api)
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
 
     # --- database / redis --------------------------------------------------------------------------
