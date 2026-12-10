@@ -82,7 +82,7 @@ def detect_anomaly(
         delta = (mean if mean is not None else sustained) - sustained
     scale = max(std or 0.0, floor, abs(mean or 0.0) * 0.05, 1e-9)
     z = delta / scale
-    rel = (delta / abs(mean)) if mean not in (None, 0.0) else None
+    rel = (delta / abs(mean)) if mean is not None and mean != 0.0 else None
     if mean is None:
         # No baseline: only absolute evidence (e.g. error ratio jumping from nothing) can count.
         anomalous = delta >= floor * 5 if higher_is_worse else False
@@ -325,6 +325,11 @@ def rank_candidates(
     return cands, contradictions
 
 
+def _refs(c: dict[str, object]) -> list[str]:
+    refs = c.get("refs")
+    return [str(r) for r in refs] if isinstance(refs, list) else []
+
+
 def _reaches(downstream: dict[str, set[str]], src: str, dst: str) -> bool:
     seen, stack = set(), [src]
     while stack:
@@ -380,7 +385,7 @@ def assess_sufficiency(
         c
         for c in contradictions
         if c.get("kind") != "deployment_after_onset"  # rules out the deploy, not the service
-        and (top.service == c.get("service") or set(c.get("refs", [])) & set(top.supporting_refs))  # type: ignore[arg-type]
+        and (top.service == c.get("service") or set(_refs(c)) & set(top.supporting_refs))
     ]
     if blocking:
         reasons.append("Evidence for the top candidate is contradicted")

@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlalchemy import Select, func, or_, select
 
+from app.core.db import rows_to_dict
 from app.core.deps import TenantContext
 from app.core.errors import Conflict, NotFound, QuotaExceeded, ValidationFailed
 from app.core.pagination import PageParams, paginate
@@ -28,7 +29,7 @@ from app.modules.telemetry import catalog
 
 # --- rules ------------------------------------------------------------------------------------------------
 async def _service_names(ctx: TenantContext) -> dict[uuid.UUID, str]:
-    return dict(
+    return rows_to_dict(
         (await ctx.db.execute(select(Service.id, Service.name).where(Service.org_id == ctx.org_id))).all()
     )
 
@@ -183,7 +184,7 @@ async def alert_out(ctx: TenantContext, alerts: list[Alert]) -> list[AlertOut]:
     inc_ids = {a.incident_id for a in alerts if a.incident_id}
     numbers = {}
     if inc_ids:
-        numbers = dict(
+        numbers = rows_to_dict(
             (await ctx.db.execute(select(Incident.id, Incident.number).where(Incident.id.in_(inc_ids)))).all()
         )
     out = []

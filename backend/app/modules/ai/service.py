@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import ratelimit
 from app.core.config import get_settings
-from app.core.db import after_commit
+from app.core.db import after_commit, rows_to_dict
 from app.core.deps import TenantContext
 from app.core.errors import NotFound, QuotaExceeded
 from app.core.logging import get_logger
@@ -103,7 +103,7 @@ async def to_out(db: AsyncSession, items: list[AIAnalysis]) -> list[AnalysisOut]
     req_ids = [a.ai_request_id for a in items if a.ai_request_id]
     issues: dict[uuid.UUID, list[dict[str, Any]]] = {}
     if req_ids:
-        issues = dict(
+        issues = rows_to_dict(
             (
                 await db.execute(
                     select(AIRequest.id, AIRequest.validation_issues).where(AIRequest.id.in_(req_ids))

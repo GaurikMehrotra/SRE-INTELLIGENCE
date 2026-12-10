@@ -104,7 +104,7 @@ _COMMANDER = _ENGINEER | {
     P.POSTMORTEMS_APPROVE,
     P.USAGE_READ,
 }
-_ADMIN = set(P) - {P.ORG_DELETE}
+_ADMIN: set[P] = {p for p in P if p is not P.ORG_DELETE}
 
 ROLE_PERMISSIONS: dict[Role, frozenset[P]] = {
     Role.OWNER: frozenset(P),

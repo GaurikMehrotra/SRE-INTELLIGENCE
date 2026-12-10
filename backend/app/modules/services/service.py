@@ -12,6 +12,7 @@ import structlog
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import rows_to_dict
 from app.core.deps import TenantContext
 from app.core.errors import Conflict, NotFound, QuotaExceeded, UpstreamUnavailable, ValidationFailed
 from app.modules.alerts.models import Alert
@@ -72,7 +73,7 @@ async def services_by_name(db: AsyncSession, org_id: uuid.UUID) -> dict[str, Ser
 async def _counts(
     db: AsyncSession, org_id: uuid.UUID
 ) -> tuple[dict[uuid.UUID, int], dict[uuid.UUID, int], dict[uuid.UUID, int], dict[uuid.UUID, int]]:
-    inc = dict(
+    inc = rows_to_dict(
         (
             await db.execute(
                 select(IncidentService.service_id, func.count(func.distinct(Incident.id)))
@@ -82,7 +83,7 @@ async def _counts(
             )
         ).all()
     )
-    alr = dict(
+    alr = rows_to_dict(
         (
             await db.execute(
                 select(Alert.service_id, func.count())
@@ -91,7 +92,7 @@ async def _counts(
             )
         ).all()
     )
-    up = dict(
+    up = rows_to_dict(
         (
             await db.execute(
                 select(ServiceDependency.target_service_id, func.count())
@@ -100,7 +101,7 @@ async def _counts(
             )
         ).all()
     )
-    down = dict(
+    down = rows_to_dict(
         (
             await db.execute(
                 select(ServiceDependency.source_service_id, func.count())
@@ -747,15 +748,15 @@ async def discover_dependencies(
     for (src, tgt), info in seen.items():
         if src not in services or tgt not in services or src == tgt:
             continue
-        key = (services[src].id, services[tgt].id)
-        seen_ids.add(key)
-        edge = existing.get(key)
+        edge_key = (services[src].id, services[tgt].id)
+        seen_ids.add(edge_key)
+        edge = existing.get(edge_key)
         if edge is None:
             db.add(
                 ServiceDependency(
                     org_id=org.id,
-                    source_service_id=key[0],
-                    target_service_id=key[1],
+                    source_service_id=edge_key[0],
+                    target_service_id=edge_key[1],
                     protocol=info["protocol"],
                     discovered_from="trace",
                     first_seen_at=t,
@@ -766,8 +767,8 @@ async def discover_dependencies(
             db.add(
                 DependencyChange(
                     org_id=org.id,
-                    source_service_id=key[0],
-                    target_service_id=key[1],
+                    source_service_id=edge_key[0],
+                    target_service_id=edge_key[1],
                     change="added",
                     detected_at=t,
                     details={"by": "trace_discovery", "observed_calls": info["count"]},
@@ -781,8 +782,8 @@ async def discover_dependencies(
                 db.add(
                     DependencyChange(
                         org_id=org.id,
-                        source_service_id=key[0],
-                        target_service_id=key[1],
+                        source_service_id=edge_key[0],
+                        target_service_id=edge_key[1],
                         change="reactivated",
                         detected_at=t,
                         details={"by": "trace_discovery"},
@@ -790,19 +791,19 @@ async def discover_dependencies(
                 )
                 reactivated += 1
     if traces:  # only age out edges when discovery actually saw traffic
-        for key, edge in existing.items():
+        for old_key, edge in existing.items():
             if (
                 edge.is_active
                 and edge.discovered_from == "trace"
-                and key not in seen_ids
+                and old_key not in seen_ids
                 and t - edge.last_seen_at > EDGE_STALE_AFTER
             ):
                 edge.is_active = False
                 db.add(
                     DependencyChange(
                         org_id=org.id,
-                        source_service_id=key[0],
-                        target_service_id=key[1],
+                        source_service_id=old_key[0],
+                        target_service_id=old_key[1],
                         change="removed",
                         detected_at=t,
                         details={"by": "trace_discovery", "reason": "not observed for 30 minutes"},

@@ -123,7 +123,7 @@ async def build_export(org_id: uuid.UUID, export_id: uuid.UUID) -> str:
                 members = (await db.execute(select(Membership).where(Membership.org_id == org_id))).scalars()
                 _write(zf, "memberships", [row_dict(m) for m in members], counts)
                 for model in EXPORT_MODELS:
-                    rows = (await db.execute(select(model).where(model.org_id == org_id))).scalars()  # type: ignore[attr-defined]
+                    rows: Any = (await db.execute(select(model).where(model.org_id == org_id))).scalars()  # type: ignore[attr-defined]
                     _write(zf, model.__tablename__, [row_dict(r) for r in rows], counts)  # type: ignore[attr-defined]
                 zf.writestr(
                     "manifest.json",

@@ -17,7 +17,7 @@ from sqlalchemy import and_, func, or_, select
 
 from app.core.config import get_settings
 from app.core.crypto import decrypt_secret, encrypt_secret
-from app.core.db import after_commit
+from app.core.db import after_commit, rows_to_dict
 from app.core.deps import TenantContext
 from app.core.errors import (
     Conflict,
@@ -325,7 +325,7 @@ async def test_integration(
                 raise ValidationFailed("Integration is disabled or has no base_url")
             adapter = adapter_cls(cfg)
             try:
-                latency = await adapter.ready()
+                latency = await adapter.ready()  # type: ignore[attr-defined]
             finally:
                 await adapter.aclose()
             ok, detail = True, f"{integ.kind} is ready"
@@ -587,8 +587,12 @@ async def usage(ctx: TenantContext) -> UsageOut:
     tokens, cost = await ai.usage(db, org_id)
     quota = await get_quota(ctx)
     base = select(AIRequest).where(AIRequest.org_id == org_id, AIRequest.created_at >= start).subquery()
-    by_status = dict((await db.execute(select(base.c.status, func.count()).group_by(base.c.status))).all())
-    by_purpose = dict((await db.execute(select(base.c.purpose, func.count()).group_by(base.c.purpose))).all())
+    by_status = rows_to_dict(
+        (await db.execute(select(base.c.status, func.count()).group_by(base.c.status))).all()
+    )
+    by_purpose = rows_to_dict(
+        (await db.execute(select(base.c.purpose, func.count()).group_by(base.c.purpose))).all()
+    )
     day = func.date_trunc("day", base.c.created_at)
     daily = [
         {

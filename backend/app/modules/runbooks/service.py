@@ -295,7 +295,9 @@ async def versions(ctx: TenantContext, rb_id: uuid.UUID) -> list[VersionOut]:
     )
     labels = await orgs.user_labels(ctx.db, {v.author_id for v in rows if v.author_id})
     return [
-        VersionOut.model_validate(v).model_copy(update={"author_label": labels.get(v.author_id, "")})
+        VersionOut.model_validate(v).model_copy(
+            update={"author_label": labels.get(v.author_id, "") if v.author_id else ""}
+        )
         for v in rows
     ]
 

@@ -95,7 +95,7 @@ class Settings(BaseSettings):
     dependency_discovery_interval_seconds: int = 120
     health_snapshot_interval_seconds: int = 60
     evaluation_dataset_dir: str = "../evaluation/datasets"
-    export_dir: str = "/tmp/sentinel-exports"  # noqa: S108 - overridden in containers
+    export_dir: str = "/tmp/sentinel-exports"  # noqa: S108  # nosec B108 - dev default; containers use /data/exports
     org_deletion_grace_days: int = 7
 
     # --- rate limits (defaults, per minute) ----------------------------------------------------------

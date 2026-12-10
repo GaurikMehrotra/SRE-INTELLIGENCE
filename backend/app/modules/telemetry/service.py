@@ -437,8 +437,8 @@ def parse_trace(trace_id: str, data: dict[str, Any], tenant: str) -> TraceDetail
             depth += 1
         s.depth = depth
     spans.sort(key=lambda s: (s.start, s.depth))
-    start = min(s.start for s in spans)
-    end = max(s.end for s in spans)
+    t_start = min(s.start for s in spans)
+    t_end = max(s.end for s in spans)
     errors = [s for s in spans if s.status == "error"]
     # Culprit: the deepest error span none of whose children errored (where the failure originated).
     error_parents = {s.parent_span_id for s in errors if s.parent_span_id}
@@ -448,8 +448,8 @@ def parse_trace(trace_id: str, data: dict[str, Any], tenant: str) -> TraceDetail
         trace_id=trace_id,
         spans=spans,
         services=sorted({s.service for s in spans}),
-        start=start,
-        duration_ms=round((end - start).total_seconds() * 1000, 3),
+        start=t_start,
+        duration_ms=round((t_end - t_start).total_seconds() * 1000, 3),
         error_spans=len(errors),
         culprit_span_id=culprit,
     )

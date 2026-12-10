@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import builtins
 from dataclasses import dataclass
 from typing import Literal
 
@@ -30,7 +31,9 @@ class MetricsParams(ServiceParam):
 
 
 class LogsParams(ServiceParam):
-    severities: list[Literal["WARN", "ERROR", "FATAL"]] = Field(default_factory=lambda: ["ERROR", "FATAL"])
+    severities: list[Literal["WARN", "ERROR", "FATAL"]] = Field(
+        default_factory=lambda: ["ERROR", "FATAL"]  # type: ignore[arg-type,return-value]
+    )
     text: str | None = Field(None, max_length=200)
     minutes: int = Field(30, ge=5, le=360)
 
@@ -65,7 +68,7 @@ class ActionSpec:
     category: Literal["diagnostic", "remediation"]
     label: str
     description: str
-    params: type[BaseModel]
+    params: builtins.type[BaseModel]
     risk_level: Literal["none", "low", "medium", "high"]
     sandbox_endpoint: str | None = None
 

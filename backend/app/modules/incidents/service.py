@@ -14,6 +14,7 @@ from typing import Any
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import rows_to_dict
 from app.core.deps import Principal, TenantContext
 from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.core.metrics import INCIDENTS_CREATED
@@ -244,7 +245,7 @@ async def list_incidents(
         )
     if q:
         term = f"%{q.strip()[:100]}%"
-        cond = [Incident.title.ilike(term), Incident.description.ilike(term)]
+        cond: list[Any] = [Incident.title.ilike(term), Incident.description.ilike(term)]
         if q.strip().lstrip("#").isdigit():
             cond.append(Incident.number == int(q.strip().lstrip("#")))
         stmt = stmt.where(or_(*cond))
@@ -961,7 +962,9 @@ async def evidence_out(db: AsyncSession, items: list[IncidentEvidence]) -> list[
     ids = {e.service_id for e in items if e.service_id}
     names = {}
     if ids:
-        names = dict((await db.execute(select(Service.id, Service.name).where(Service.id.in_(ids)))).all())
+        names = rows_to_dict(
+            (await db.execute(select(Service.id, Service.name).where(Service.id.in_(ids)))).all()
+        )
     out = []
     for e in items:
         o = EvidenceOut.model_validate(e)
@@ -1134,7 +1137,7 @@ async def related(ctx: TenantContext, incident_id: uuid.UUID, limit: int = 10) -
             reasons.append(f"{len(mine & s_services)} shared service(s)")
         shared_sig = my_signals & sig_map[o.id]
         if shared_sig:
-            reasons.append(f"same signals: {', '.join(sorted(shared_sig))}")
+            reasons.append(f"same signals: {', '.join(sorted(str(x) for x in shared_sig))}")
         tok = _tokens(o.title)
         tj = len(my_tokens & tok) / len(my_tokens | tok) if (my_tokens | tok) else 0.0
         if tj >= 0.2:

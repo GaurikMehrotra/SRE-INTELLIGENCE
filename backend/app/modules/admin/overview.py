@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import func, select
 
+from app.core.db import rows_to_dict
 from app.core.deps import TenantContext
 from app.modules.actions.models import ActionRequest
 from app.modules.admin import service as admin
@@ -22,7 +23,7 @@ from app.modules.services.models import Service
 async def overview(ctx: TenantContext) -> OverviewOut:
     db, org_id = ctx.db, ctx.org_id
     t = datetime.now(UTC)
-    services = dict(
+    services = rows_to_dict(
         (
             await db.execute(
                 select(Service.status, func.count()).where(Service.org_id == org_id).group_by(Service.status)
@@ -43,7 +44,7 @@ async def overview(ctx: TenantContext) -> OverviewOut:
     by_sev: dict[str, int] = {}
     for i in open_rows:
         by_sev[i.severity] = by_sev.get(i.severity, 0) + 1
-    firing = dict(
+    firing = rows_to_dict(
         (
             await db.execute(
                 select(Alert.severity, func.count())

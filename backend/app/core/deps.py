@@ -34,8 +34,8 @@ class RequestMeta:
 @dataclass
 class Principal:
     kind: str  # "user" | "api_key"
-    user: Any | None = None  # auth.models.User
-    api_key: Any | None = None  # admin.models.ApiKey
+    user: Any = None  # auth.models.User (None for API keys)
+    api_key: Any = None  # admin.models.ApiKey (None for users)
     session_id: uuid.UUID | None = None
     meta: RequestMeta = field(default_factory=lambda: RequestMeta(None, None, None))
 

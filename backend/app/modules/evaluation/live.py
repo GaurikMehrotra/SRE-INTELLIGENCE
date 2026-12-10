@@ -18,7 +18,7 @@ from typing import Any
 import httpx
 from sqlalchemy import select
 
-from app.core.db import session_scope
+from app.core.db import rows_to_dict, session_scope
 from app.core.logging import get_logger
 from app.modules.actions.service import sandbox_target
 from app.modules.ai import service as ai
@@ -232,8 +232,8 @@ async def _score_correlation(
     cands = run.candidate_causes or []
     m.update(
         metrics.rank_metrics(
-            [c.get("service") for c in cands],
-            [c.get("kind") for c in cands],
+            [str(c.get("service")) for c in cands],
+            [str(c.get("kind")) for c in cands],
             exp.root_cause_service,
             exp.root_cause_kinds,
         )
@@ -247,7 +247,7 @@ async def _score_correlation(
                 await db.execute(select(IncidentEvidence).where(IncidentEvidence.incident_id == incident_id))
             ).scalars()
         )
-        svc_names = dict(
+        svc_names = rows_to_dict(
             (await db.execute(select(Service.id, Service.name).where(Service.org_id == org_id))).all()
         )
     key_of = {e.ref: evidence_key(e, svc_names.get(e.service_id), scenario) for e in rows}

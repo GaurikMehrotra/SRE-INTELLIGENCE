@@ -242,7 +242,10 @@ async def execute(org_id: uuid.UUID, run_id: uuid.UUID, *, live_cfg: live.LiveCo
                 return await _finish(org_id, run_id, "cancelled")
         sc = ds.get(sid)
         started = now()
-        status, m, details, inc_id = "error", {}, {}, None
+        status: str = "error"
+        m: dict[str, Any] = {}
+        details: dict[str, Any] = {}
+        inc_id: uuid.UUID | None = None
         try:
             if mode == "live":
                 m, details, inc_id = await live.run(org_id, sc, lcfg)
