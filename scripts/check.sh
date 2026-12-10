@@ -7,6 +7,7 @@ run_tests=1; [ "${1:-}" = "--no-tests" ] && run_tests=0
 ( cd backend
   uv run ruff check app tests && uv run ruff format --check app tests
   uv run mypy app
+  uv run python ../scripts/check_env_docs.py
   uv run python -m app.cli export-openapi >/dev/null && git diff --exit-code ../frontend/openapi.json
   [ $run_tests = 1 ] && uv run pytest -q
   uv run bandit -q -r app -ll )

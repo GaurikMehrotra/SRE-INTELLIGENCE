@@ -63,7 +63,6 @@ class Settings(BaseSettings):
     prometheus_url: str | None = "http://localhost:9090"
     loki_url: str | None = "http://localhost:3100"
     tempo_url: str | None = "http://localhost:3200"
-    grafana_url: str | None = "http://localhost:3001"
     telemetry_timeout_seconds: float = 10.0
     telemetry_retries: int = 2
     telemetry_cache_seconds: int = 10
@@ -91,7 +90,6 @@ class Settings(BaseSettings):
     demo_admin_password: SecretStr | None = None
     demo_alertmanager_token: SecretStr | None = None
     demo_deploy_token: SecretStr | None = None
-    demo_gateway_url: str = "http://localhost:8080"
 
     # --- engines -----------------------------------------------------------------------------------
     detection_interval_seconds: int = 30
@@ -104,7 +102,7 @@ class Settings(BaseSettings):
     # --- rate limits (defaults, per minute) ----------------------------------------------------------
     rate_limit_login_per_ip: int = 20
     rate_limit_register_per_ip: int = 10
-    rate_limit_default_per_user: int = 600
+    rate_limit_default_per_user: int = 1200  # per actor per org, used when the org has no quota row
     rate_limit_ai_per_user: int = 20
 
     @field_validator("cors_origins", "outbound_allowed_hosts", mode="before")

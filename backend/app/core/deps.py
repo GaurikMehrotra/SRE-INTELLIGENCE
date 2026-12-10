@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import ratelimit
+from app.core.config import get_settings
 from app.core.db import get_db, set_session_tenant
 from app.core.errors import Forbidden, NotFound, Unauthorized
 from app.core.rbac import P, Role, has_permission
@@ -177,7 +178,7 @@ async def get_tenant(
     await db.commit()
     set_session_tenant(db, org_id)
     quota = await db.get(OrgQuota, org_id)
-    limit = quota.api_rate_limit_per_minute if quota else 1200
+    limit = quota.api_rate_limit_per_minute if quota else get_settings().rate_limit_default_per_user
     await ratelimit.enforce(f"api:{org_id}:{principal.actor_id}", limit, 60)
     return TenantContext(org=org, principal=principal, role=role, db=db, membership_id=membership_id)
 

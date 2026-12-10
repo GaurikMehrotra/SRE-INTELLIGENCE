@@ -56,6 +56,8 @@ jobs:
         env:
           SENTINEL_MIGRATION_DATABASE_URL: postgresql+asyncpg://sentinel:sentinel@localhost:5432/postgres
         run: uv run alembic upgrade head && uv run alembic check
+      - name: Every setting is documented
+        run: uv run python ../scripts/check_env_docs.py
       - name: OpenAPI schema committed for the frontend is current
         run: uv run python -m app.cli export-openapi && git diff --exit-code ../frontend/openapi.json
       - name: Tests

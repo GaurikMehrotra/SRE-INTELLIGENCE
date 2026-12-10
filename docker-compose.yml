@@ -29,7 +29,6 @@ x-backend-env: &backend-env
   SENTINEL_PROMETHEUS_URL: http://prometheus:9090
   SENTINEL_LOKI_URL: http://loki:3100
   SENTINEL_TEMPO_URL: http://tempo:3200
-  SENTINEL_GRAFANA_URL: http://localhost:3001
   SENTINEL_OTEL_ENABLED: "true"
   SENTINEL_OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
   SENTINEL_LLM_PROVIDER: ${SENTINEL_LLM_PROVIDER:-none}
@@ -44,7 +43,6 @@ x-backend-env: &backend-env
   SENTINEL_DEMO_ADMIN_PASSWORD: ${SENTINEL_DEMO_ADMIN_PASSWORD:-sentinel-demo-password}
   SENTINEL_EVALUATION_DATASET_DIR: /app/evaluation/datasets
   SENTINEL_EXPORT_DIR: /data/exports
-  SENTINEL_DEMO_GATEWAY_URL: http://api-gateway:8000
 
 x-demo-env: &demo-env
   SENTINEL_TENANT: demo
