@@ -16,28 +16,71 @@ from app.core.errors import UpstreamUnavailable, ValidationFailed
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 
 
+_METADATA_HOSTS = {"metadata", "metadata.google.internal", "metadata.azure.com", "instance-data"}
+_METADATA_IPS = {"169.254.169.254", "fd00:ec2::254", "100.100.100.200"}
+
+
+def _blocked_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address, allow_private: bool) -> str | None:
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    if (
+        str(ip) in _METADATA_IPS
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_unspecified
+        or (ip.is_reserved and not ip.is_loopback)
+    ):
+        return "URL host is not allowed"
+    if not allow_private and (ip.is_private or ip.is_loopback):
+        return "Private addresses are not allowed"
+    return None
+
+
 def validate_outbound_url(url: str, *, allow_private: bool = True) -> str:
     """Validate an outbound URL (scheme, host, allow-list). Private ranges are allowed by default because
-    telemetry backends usually live on private networks; link-local/metadata addresses are always blocked."""
+    telemetry backends usually live on private networks; link-local/metadata addresses are always blocked.
+    This checks the literal host only; call :func:`ensure_safe_target` before connecting to also check DNS."""
     parsed = urlparse(url)
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
         raise ValidationFailed("URL must be an absolute http(s) URL", details={"url": url})
-    host = parsed.hostname
+    host = parsed.hostname.lower().rstrip(".")
     try:
         ip = ipaddress.ip_address(host)
-        if ip.is_link_local or ip.is_multicast or ip.is_unspecified or str(ip) == "169.254.169.254":
-            raise ValidationFailed("URL host is not allowed", details={"url": url})
-        if not allow_private and (ip.is_private or ip.is_loopback):
-            raise ValidationFailed("Private addresses are not allowed", details={"url": url})
     except ValueError:
-        if host in {"metadata.google.internal", "metadata"}:
+        if host in _METADATA_HOSTS:
             raise ValidationFailed("URL host is not allowed", details={"url": url}) from None
+    else:
+        reason = _blocked_ip(ip, allow_private)
+        if reason:
+            raise ValidationFailed(reason, details={"url": url})
     allowed = get_settings().outbound_allowed_hosts
     if allowed and host not in allowed:
         raise ValidationFailed(
             f"Host '{host}' is not in SENTINEL_OUTBOUND_ALLOWED_HOSTS", details={"url": url}
         )
     return url
+
+
+async def ensure_safe_target(url: str, *, allow_private: bool = True) -> None:
+    """validate_outbound_url plus a DNS check: every address the host resolves to must be allowed, so a
+    name pointing at a metadata or link-local address is refused. Unresolvable hosts are left to fail on
+    connect. (A DNS answer that changes between this check and the connection is not covered.)"""
+    validate_outbound_url(url, allow_private=allow_private)
+    host = urlparse(url).hostname or ""
+    try:
+        ipaddress.ip_address(host)
+        return  # literal address: already checked
+    except ValueError:
+        pass
+    try:
+        infos = await asyncio.get_running_loop().getaddrinfo(host, None)
+    except OSError:
+        return
+    for info in infos:
+        addr = str(info[4][0]).split("%")[0]
+        reason = _blocked_ip(ipaddress.ip_address(addr), allow_private)
+        if reason:
+            raise ValidationFailed(reason, details={"url": url, "resolved": addr})
 
 
 async def request_with_retries(

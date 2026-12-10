@@ -2,11 +2,25 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, HttpUrl
 
+from app.core.errors import ValidationFailed
+from app.core.http import validate_outbound_url
 from app.core.rbac import Role
+
+
+def _safe_url(v: HttpUrl) -> HttpUrl:
+    """Reject metadata/link-local targets (and hosts outside SENTINEL_OUTBOUND_ALLOWED_HOSTS) at save time."""
+    try:
+        validate_outbound_url(str(v))
+    except ValidationFailed as exc:
+        raise ValueError(exc.message) from None
+    return v
+
+
+SafeUrl = Annotated[HttpUrl, AfterValidator(_safe_url)]
 
 INTEGRATION_KINDS = (
     "prometheus",
@@ -64,7 +78,7 @@ class ApiKeyCreated(ApiKeyOut):
 class TelemetryConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    base_url: HttpUrl
+    base_url: SafeUrl
     auth_type: Literal["none", "bearer", "basic"] = "none"
     username: str | None = Field(None, max_length=200)
     tenant_header: str | None = Field(None, max_length=120)
@@ -76,7 +90,7 @@ class LLMIntegrationConfig(BaseModel):
 
     provider: Literal["anthropic", "openai", "openai_compatible"]
     model: str = Field(min_length=1, max_length=120)
-    base_url: HttpUrl | None = None
+    base_url: SafeUrl | None = None
     max_output_tokens: int = Field(2000, ge=64, le=16000)
     timeout_seconds: float = Field(60.0, ge=5, le=300)
     price_per_1k_input: float = Field(0.003, ge=0, le=10)
@@ -86,7 +100,7 @@ class LLMIntegrationConfig(BaseModel):
 class UrlConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    base_url: HttpUrl
+    base_url: SafeUrl
 
 
 class EmptyConfig(BaseModel):

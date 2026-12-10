@@ -8,7 +8,7 @@ from typing import Any
 
 import httpx
 
-from app.core.http import validate_outbound_url
+from app.core.http import ensure_safe_target
 from app.modules.ai.providers.base import LLMConfig, LLMResult, ProviderError
 
 RETRYABLE = {408, 409, 429, 500, 502, 503, 504, 529}
@@ -59,7 +59,7 @@ class _HTTPProvider:
 class AnthropicProvider(_HTTPProvider):
     async def complete(self, system: str, user: str, *, max_tokens: int) -> LLMResult:
         base = (self.config.base_url or "https://api.anthropic.com").rstrip("/")
-        validate_outbound_url(base)
+        await ensure_safe_target(base)
         if not self.config.api_key:
             raise ProviderError("Anthropic API key is not configured")
         data, attempts = await self._post(
@@ -93,7 +93,7 @@ class OpenAIProvider(_HTTPProvider):
 
     async def complete(self, system: str, user: str, *, max_tokens: int) -> LLMResult:
         base = (self.config.base_url or self.default_base).rstrip("/")
-        validate_outbound_url(base)
+        await ensure_safe_target(base)
         headers = {"content-type": "application/json"}
         if self.config.api_key:
             headers["authorization"] = f"Bearer {self.config.api_key}"
