@@ -4,7 +4,9 @@ import { Button } from "./button";
 
 export function Table({ children, className, label }: { children: ReactNode; className?: string; label: string }) {
   return (
-    <div className="overflow-x-auto">
+    // `relative` contains absolutely positioned descendants (e.g. sr-only headers) so they scroll with the
+    // table instead of widening the page; the region is focusable so keyboard users can scroll it.
+    <div className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-primary" tabIndex={0} role="region" aria-label={label}>
       <table className={cn("w-full border-collapse text-sm", className)} aria-label={label}>
         {children}
       </table>
