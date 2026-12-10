@@ -31,6 +31,11 @@ OpenAPI schema. Neither the frontend nor the API returns mock or placeholder dat
 
 ## Verification performed
 
+> The table below is from the Phase 15 handover. Phases 16–22 re-ran and extended every check (108 backend
+> tests, 12 Playwright tests, an integration run against real Prometheus, Alertmanager, Loki, Tempo and an
+> OpenTelemetry Collector, performance measurements, and 16 fixed defects). The current results are in
+> [qa/QA_REPORT.md](qa/QA_REPORT.md).
+
 | Check | Result |
 |---|---|
 | Backend `ruff`, `ruff format --check`, `mypy app` (strict) | pass |
@@ -63,23 +68,26 @@ OpenAPI schema. Neither the frontend nor the API returns mock or placeholder dat
 
 ## Not verified (performed by the owner after handover)
 
-- **Docker images were not built and `docker compose up` was not run.** The build environment had a Docker CLI
-  but no Docker daemon. The Compose files are syntactically validated and the services were exercised as local
+- **`docker compose up` was not run.** The build environment had a Docker CLI but no Docker daemon. CI now
+  builds all three images. The Compose files are syntactically validated and the services were exercised as local
   processes, but the containerised stack, including the demo shop, Alertmanager webhook delivery and the Caddy
   TLS overlay, has not been started from these docs.
 - `terraform init` / `validate` / `plan` / `apply` were not run (the provider registry was unreachable). CI runs
   `validate`. Nothing was provisioned in AWS.
 - Real LLM providers were not called. The tests use fake providers; the HTTP adapters for Anthropic, OpenAI and
   OpenAI-compatible APIs are unit-level only.
-- No load, soak, security or penetration testing, and no full or cross-browser Playwright run.
-- Live-mode evaluation (fault injection against the demo shop) was not run in this environment.
+- No soak or penetration testing and no cross-browser Playwright run (Chromium only). Single-process load
+  measurements are in [qa/PERFORMANCE.md](qa/PERFORMANCE.md).
+- Fault injection against the demo shop was run with native binaries, not the Compose stack; see
+  [qa/INTEGRATION.md](qa/INTEGRATION.md). The evaluation module's live mode (`app/modules/evaluation/live.py`) was not run.
 
 ## Known limitations
 
 1. **Evaluation:** in the `user-memory` replay scenario, the engine abstains because memory metrics are the only
    kind of evidence, while the dataset expects a diagnosis. Evidence precision and recall are 0 for that case.
    The CI gate is a 0.9 pass rate, so this one failure is tolerated.
-2. **Playwright coverage** is limited to four critical journeys. Explorers, AI, actions and approvals,
+2. **Playwright coverage** is limited to four critical journeys plus a layout and accessibility sweep of
+   every page. Explorers, AI, actions and approvals,
    postmortems, evaluation and administration have backend tests and a manual smoke check, but no e2e specs.
 3. **Grafana integration** only stores a URL for reference. SENTINEL does not generate dashboard deep links.
 4. **Single-host deployment.** There is no high availability for Postgres or Redis. Exactly one `beat` instance
