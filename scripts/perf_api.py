@@ -10,6 +10,7 @@ is lifted so latency rather than 429s is measured. Only point it at a disposable
 import asyncio
 import json
 import os
+import secrets
 import statistics
 import subprocess
 import sys
@@ -25,7 +26,12 @@ async def session() -> tuple[httpx.AsyncClient, str]:
     c = httpx.AsyncClient(base_url=BASE, timeout=30)
     email = f"perf-{uuid.uuid4().hex[:8]}@example.com"
     r = await c.post(
-        "/auth/register", json={"email": email, "password": "perf-passphrase-123456", "full_name": "Perf"}
+        "/auth/register",
+        json={
+            "email": email,
+            "password": secrets.token_urlsafe(18),
+            "full_name": "Perf",
+        },
     )
     r.raise_for_status()
     c.headers["X-CSRF-Token"] = c.cookies.get("sentinel_csrf") or ""
@@ -41,7 +47,11 @@ async def run(c, method, path, body, n, conc):
     async def one(i):
         nonlocal errors
         async with sem:
-            b = dict(body, title=f"{body['title']} {i}") if body and "title" in body else body
+            b = (
+                dict(body, title=f"{body['title']} {i}")
+                if body and "title" in body
+                else body
+            )
             t = time.perf_counter()
             r = await c.request(method, path, json=b)
             lat.append((time.perf_counter() - t) * 1000)
@@ -75,15 +85,23 @@ async def main():
         subprocess.run(["psql", dsn, "-qc", sql], check=True)  # noqa: S603,S607,ASYNC221 (setup, before timing)
     else:
         print(
-            "PERF_OWNER_DSN not set: the org quota applies and requests beyond it return 429", file=sys.stderr
+            "PERF_OWNER_DSN not set: the org quota applies and requests beyond it return 429",
+            file=sys.stderr,
         )
     svc = (
-        await c.post(f"/orgs/{org}/services", json={"name": "checkout", "kind": "application", "tier": 1})
+        await c.post(
+            f"/orgs/{org}/services",
+            json={"name": "checkout", "kind": "application", "tier": 1},
+        )
     ).json()
     for i in range(200):  # realistic list sizes for the read benchmarks
         await c.post(
             f"/orgs/{org}/incidents",
-            json={"title": f"seed {i}", "severity": "SEV-3", "service_ids": [svc["id"]]},
+            json={
+                "title": f"seed {i}",
+                "severity": "SEV-3",
+                "service_ids": [svc["id"]],
+            },
         )
     cases = [
         ("GET", f"/orgs/{org}/incidents?limit=50", None),
@@ -105,7 +123,8 @@ async def main():
             res = await run(c, m, p, b, 300, conc)
             out.append(
                 {
-                    "endpoint": f"{m} {p.split('?')[0].replace(org, '{org}')}" + ("?q" if "q=" in p else ""),
+                    "endpoint": f"{m} {p.split('?')[0].replace(org, '{org}')}"
+                    + ("?q" if "q=" in p else ""),
                     **res,
                 }
             )
