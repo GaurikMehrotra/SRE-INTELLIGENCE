@@ -52,14 +52,18 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
   }
 }
 
-test("telemetry pages explain an unreachable backend instead of showing empty data", async ({ page }) => {
-  // The e2e stack runs without Prometheus/Loki/Tempo unless they are started explicitly.
+test("telemetry pages show data, an explicit empty state or an error, never a blank panel", async ({ page }) => {
+  // Without Prometheus/Loki/Tempo the pages must say the backend could not be reached; with them, a new org
+  // has no telemetry yet and must say so.
   const { base } = await signUpWithOrg(page, { org: "Telemetry states" });
   for (const route of ["metrics", "logs", "traces"]) {
     await page.goto(`${base}/${route}`);
     await page.waitForLoadState("networkidle");
-    const alert = page.getByRole("alert").filter({ hasText: /Could not load this/ });
-    const hasData = await page.getByRole("table").count();
-    if (!hasData) await expect(alert.first(), `${route} error state`).toBeVisible();
+    const state = page
+      .getByRole("alert")
+      .filter({ hasText: /Could not load this/ })
+      .or(page.getByText(/^(No data for this query|No log lines match|No traces match)$/))
+      .or(page.getByRole("table"));
+    await expect(state.first(), `${route} state`).toBeVisible();
   }
 });
