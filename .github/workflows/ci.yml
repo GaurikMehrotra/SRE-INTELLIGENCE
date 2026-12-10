@@ -60,6 +60,8 @@ jobs:
         run: uv run python -m app.cli export-openapi && git diff --exit-code ../frontend/openapi.json
       - name: Tests
         run: uv run pytest -q --cov=app --cov-report=xml
+      - name: Evaluation regression gate (deterministic replay)
+        run: uv run python -m app.cli evaluate-replay --dataset v1 --min-pass-rate 0.9
       - name: Bandit (SAST)
         run: uv run bandit -q -r app -ll
       - name: Dependency audit

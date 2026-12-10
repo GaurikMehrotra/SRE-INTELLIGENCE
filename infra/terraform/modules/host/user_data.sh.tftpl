@@ -1,0 +1,36 @@
+#!/bin/bash
+# First-boot bootstrap for the SENTINEL host (rendered by Terraform; contains no secrets).
+set -euo pipefail
+exec > >(tee -a /var/log/sentinel-bootstrap.log) 2>&1
+export DEBIAN_FRONTEND=noninteractive
+
+if [ ! -f /swapfile ]; then
+  fallocate -l ${swap_gb}G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+apt-get update -y
+apt-get install -y docker.io docker-compose-v2 git
+snap install aws-cli --classic
+systemctl enable --now docker
+
+APP=/opt/sentinel/app
+if [ ! -d "$APP/.git" ]; then
+  mkdir -p /opt/sentinel
+  git clone --depth 1 --branch '${git_ref}' '${repo_url}' "$APP"
+fi
+cd "$APP"
+
+# Secrets from SSM Parameter Store -> .env.production (root-only).
+umask 077
+aws ssm get-parameters-by-path --region '${region}' --path '${ssm_path}' --with-decryption \
+  --query 'Parameters[].[Name,Value]' --output text \
+  | while IFS=$'\t' read -r name value; do printf "%s='%s'\n" "$${name##*/}" "$value"; done > .env.production
+
+cat >> .env.production <<'CONF'
+${non_secret_env}
+CONF
+chmod 600 .env.production
+
+scripts/prod-up.sh .env.production
+echo "SENTINEL bootstrap finished"
