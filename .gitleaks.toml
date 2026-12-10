@@ -1,0 +1,8 @@
+# Extends the default gitleaks rules. Only test fixtures that exercise secret redaction
+# with deliberately fake credentials are allow-listed; nothing else is exempt.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake credentials used to test log redaction"
+paths = ['''backend/tests/unit/test_redaction\.py''']
