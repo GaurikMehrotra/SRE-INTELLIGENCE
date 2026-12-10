@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     expose_api_docs: bool = True
     frontend_url: str = "http://localhost:3000"
     public_api_url: str | None = None  # base for webhook URLs; defaults to frontend_url (it proxies /api)
-    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    # NoDecode: read as comma-separated text (split by _split_csv) instead of JSON.
+    cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["http://localhost:3000"])
 
     # --- database / redis --------------------------------------------------------------------------
     database_url: str = "postgresql+asyncpg://sentinel_app:sentinel_app@localhost:5432/sentinel"
@@ -45,7 +46,9 @@ class Settings(BaseSettings):
     require_email_verification: bool = False
     login_max_failures: int = 10
     login_lock_minutes: int = 15
-    outbound_allowed_hosts: list[str] = Field(default_factory=list)  # empty = no host allow-list
+    outbound_allowed_hosts: Annotated[list[str], NoDecode] = Field(
+        default_factory=list
+    )  # empty = no host allow-list
 
     # --- email -------------------------------------------------------------------------------------
     smtp_host: str = "localhost"
