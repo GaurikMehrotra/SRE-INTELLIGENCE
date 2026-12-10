@@ -40,7 +40,7 @@ def _init_main(**_: Any) -> None:
     multiprocess.MultiProcessCollector(registry)
     try:
         # 0.0.0.0 lets Prometheus scrape a containerised worker; set 127.0.0.1 when running on a host.
-        addr = os.environ.get("SENTINEL_WORKER_METRICS_ADDR", "0.0.0.0")  # noqa: S104
+        addr = os.environ.get("SENTINEL_WORKER_METRICS_ADDR", "0.0.0.0")  # noqa: S104  # nosec B104
         start_http_server(9100, addr=addr, registry=registry)
     except OSError as exc:  # pragma: no cover - port in use (e.g. several workers on one host)
         log.warning("worker_metrics_server_failed", error=str(exc))
