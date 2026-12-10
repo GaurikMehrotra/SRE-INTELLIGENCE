@@ -27,6 +27,7 @@ from app.core.errors import (
     UpstreamUnavailable,
     ValidationFailed,
 )
+from app.core.http import ensure_safe_target
 from app.core.rbac import ROLE_RANK, Role
 from app.core.security import generate_api_key, generate_token, hash_token
 from app.modules.admin.models import ApiKey, DataExport, Integration
@@ -331,6 +332,7 @@ async def test_integration(
             ok, detail = True, f"{integ.kind} is ready"
         elif integ.kind in ("sandbox_controller", "grafana"):
             path = "/health" if integ.kind == "sandbox_controller" else "/api/health"
+            await ensure_safe_target(str(integ.config["base_url"]))
             async with httpx.AsyncClient(timeout=10.0, transport=transport) as http:
                 r = await http.get(str(integ.config["base_url"]).rstrip("/") + path)
             ok, detail = r.status_code < 400, f"HTTP {r.status_code}"

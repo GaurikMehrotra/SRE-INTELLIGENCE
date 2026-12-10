@@ -23,7 +23,7 @@ from app.core.crypto import decrypt_secret
 from app.core.db import after_commit
 from app.core.deps import TenantContext
 from app.core.errors import AppError, Conflict, Forbidden, NotFound, ValidationFailed
-from app.core.http import request_with_retries, validate_outbound_url
+from app.core.http import ensure_safe_target, request_with_retries
 from app.core.metrics import ACTIONS_EXECUTED
 from app.core.pagination import PageParams, paginate
 from app.core.rbac import P, Role
@@ -412,7 +412,7 @@ async def execute(
             and await flags.is_enabled(db, org.id, "sandbox_remediation")
         ):
             base, token = target
-            validate_outbound_url(base)
+            await ensure_safe_target(base)
             payload: dict[str, Any] = {"service": svc.name}
             if a.params.get("fault_type"):
                 payload["fault_type"] = a.params["fault_type"]

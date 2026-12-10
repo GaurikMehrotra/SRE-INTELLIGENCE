@@ -7,8 +7,8 @@ from typing import Any
 import httpx
 
 from app.core.config import get_settings
-from app.core.errors import UpstreamUnavailable
-from app.core.http import request_with_retries
+from app.core.errors import UpstreamUnavailable, ValidationFailed
+from app.core.http import ensure_safe_target, request_with_retries
 from app.core.metrics import TELEMETRY_QUERIES
 
 
@@ -44,6 +44,20 @@ class BaseAdapter:
             )
         return self._client
 
+    async def _check_target(self) -> None:
+        """SSRF guard: the configured base URL (possibly organisation-supplied) must be a safe target."""
+        if not getattr(self, "_target_checked", False):
+            try:
+                await ensure_safe_target(self.cfg.base_url or "")
+            except ValidationFailed as exc:
+                # Surface as an unavailable backend so correlation records a gap instead of failing.
+                raise UpstreamUnavailable(
+                    f"{self.kind} URL is not an allowed target: {exc.message}",
+                    code="target_not_allowed",
+                    details={"backend": self.kind},
+                ) from exc
+            self._target_checked = True
+
     async def aclose(self) -> None:
         if self._client is not None:
             await self._client.aclose()
@@ -55,6 +69,7 @@ class BaseAdapter:
                 code="backend_not_configured",
                 details={"backend": self.kind},
             )
+        await self._check_target()
         start = time.perf_counter()
         try:
             resp = await request_with_retries(self.client(), "GET", path, params=params, backend=self.kind)
@@ -75,6 +90,7 @@ class BaseAdapter:
         return resp.json()
 
     async def ping(self, path: str) -> float:
+        await self._check_target()
         start = time.perf_counter()
         resp = await request_with_retries(self.client(), "GET", path, retries=0, backend=self.kind)
         if resp.status_code >= 400:
