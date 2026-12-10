@@ -242,12 +242,20 @@ def rank_candidates(
         if svc in external:
             kind = "external"
         deploys = [i for i in items if i.kind == "deployment"]
-        for d in deploys:
+        deploy_refs = {d.ref for d in deploys}
+        suspect_deploy = False
+        for d in sorted(
+            deploys, key=lambda i: i.occurred_at.timestamp() if i.occurred_at else 0.0, reverse=True
+        ):
             if onset and d.occurred_at:
                 lead = (onset - d.occurred_at).total_seconds()
                 if 0 <= lead <= 1800:
-                    score += 0.25
-                    kind = "deployment"
+                    # One bonus per service: a deploy, its rollback and a re-deploy are one change window,
+                    # not three independent pieces of evidence.
+                    if not suspect_deploy:
+                        score += 0.25
+                        kind = "deployment"
+                        suspect_deploy = True
                     support.append(d.ref)
                     rationale.append(f"deployment [{d.ref}] {d.title} {int(lead // 60)} min before onset")
                 elif lead < 0:
@@ -283,9 +291,8 @@ def rank_candidates(
         if logs:
             score += 0.05
             support += [i.ref for i in logs[:2]]
-        if not metrics and not dep_errs and not (total_traces and trace_culprits.get(svc)):
-            if deploys and not support:
-                continue  # a deploy without any symptom is context, not a candidate
+        if deploys and not [r for r in support if r not in deploy_refs]:
+            continue  # a deploy without any symptom of its own is context, not a candidate
         if score <= 0.05:
             continue
         cands.append(
