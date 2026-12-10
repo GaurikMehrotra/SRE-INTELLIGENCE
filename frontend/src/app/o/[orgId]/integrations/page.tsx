@@ -27,7 +27,7 @@ const KINDS: { value: Kind; label: string; group: string; secret?: string; help:
   { value: "prometheus", label: "Prometheus", group: "Telemetry", secret: "Bearer token or password (optional)", help: "Metrics for health, alert rules and correlation." },
   { value: "loki", label: "Loki", group: "Telemetry", secret: "Bearer token or password (optional)", help: "Logs for the log explorer and correlation." },
   { value: "tempo", label: "Tempo", group: "Telemetry", secret: "Bearer token or password (optional)", help: "Traces for search, waterfall and dependency discovery." },
-  { value: "grafana", label: "Grafana", group: "Telemetry", help: "Deep links to dashboards." },
+  { value: "grafana", label: "Grafana", group: "Telemetry", help: "Records where your Grafana lives for responders (shown in this list; SENTINEL does not generate dashboard links)." },
   { value: "llm", label: "LLM provider", group: "AI", secret: "API key (required)", help: "Enables the AI assistant for this organisation. The key is encrypted at rest and never shown again." },
   { value: "alertmanager_webhook", label: "Alertmanager webhook", group: "Inbound", help: "Point an Alertmanager receiver at the generated URL." },
   { value: "alert_webhook", label: "Generic alert webhook", group: "Inbound", help: "POST JSON alerts from any tool." },
