@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from celery import Celery
+from celery.schedules import crontab
 from kombu import Queue
 
 import app.models  # noqa: F401  (register every mapper)
@@ -40,6 +41,7 @@ celery_app.conf.update(
         "app.workers.tasks_services",
         "app.workers.tasks_incidents",
         "app.workers.tasks_ai_actions",
+        "app.workers.tasks_evaluation",
     ],
     beat_schedule={
         "evaluate-rules": {
@@ -50,6 +52,14 @@ celery_app.conf.update(
         "refresh-health": {
             "task": "sentinel.detection.refresh_health",
             "schedule": float(s.health_snapshot_interval_seconds),
+        },
+        "purge-retention": {
+            "task": "sentinel.maintenance.purge_retention",
+            "schedule": crontab(hour=3, minute=17),
+        },
+        "purge-deleted-orgs": {
+            "task": "sentinel.maintenance.purge_deleted_orgs",
+            "schedule": crontab(hour=3, minute=47),
         },
         "discover-dependencies": {
             "task": "sentinel.correlation.discover_dependencies",

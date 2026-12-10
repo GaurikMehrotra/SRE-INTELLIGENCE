@@ -147,9 +147,10 @@
 
 | Method | Path |
 |---|---|
-| GET | `/orgs/{org_id}/evaluation/datasets` |
-| GET / POST | `/orgs/{org_id}/evaluation/runs` |
-| GET | `/orgs/{org_id}/evaluation/runs/{id}` · `/compare?base=&target=` |
+| GET | `/orgs/{org_id}/evaluation/datasets` · `/orgs/{org_id}/evaluation/metrics` (metric definitions) |
+| GET / POST | `/orgs/{org_id}/evaluation/runs` (`{"dataset_version","scenario_ids","mode":"replay|live","include_ai"}`) |
+| GET | `/orgs/{org_id}/evaluation/runs/{id}` · `/orgs/{org_id}/evaluation/runs/compare?base=&target=` |
+| POST | `/orgs/{org_id}/evaluation/runs/{id}/cancel` |
 
 ## Administration
 
@@ -157,6 +158,7 @@
 |---|---|
 | GET / POST | `/orgs/{org_id}/api-keys` · DELETE `/{id}` |
 | GET / POST | `/orgs/{org_id}/integrations` · GET/PATCH/DELETE `/{id}` · POST `/{id}/test` · POST `/{id}/rotate-webhook-token` |
+| GET | `/orgs/{org_id}/integrations/effective` (where telemetry / LLM / sandbox resolve from) |
 | GET | `/orgs/{org_id}/audit-events` (filters: actor, action, resource, date range) |
 | GET / PUT | `/orgs/{org_id}/retention` |
 | GET / PUT | `/orgs/{org_id}/quotas` (PUT: Owner only; plan limits) |
