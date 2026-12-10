@@ -274,6 +274,18 @@ def evaluate_replay(version: str, min_pass_rate: float, output: str | None) -> i
     return 0 if (summary["pass_rate"] or 0) >= min_pass_rate else 1
 
 
+def export_openapi(output: str) -> None:
+    """Write the OpenAPI document the frontend client types are generated from."""
+    import json
+
+    from app.main import create_app
+
+    with open(output, "w") as fh:
+        json.dump(create_app().openapi(), fh, indent=2)
+        fh.write("\n")
+    print(f"wrote {output}")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -282,11 +294,15 @@ def main(argv: list[str] | None = None) -> None:
     ev.add_argument("--dataset", default="v1")
     ev.add_argument("--min-pass-rate", type=float, default=0.0)
     ev.add_argument("--output", help="write full JSON results to this file")
+    oa = sub.add_parser("export-openapi", help="Write the OpenAPI schema (default: ../frontend/openapi.json)")
+    oa.add_argument("--output", default="../frontend/openapi.json")
     args = parser.parse_args(argv)
     if args.cmd == "seed-demo":
         asyncio.run(seed_demo())
     elif args.cmd == "evaluate-replay":
         raise SystemExit(evaluate_replay(args.dataset, args.min_pass_rate, args.output))
+    elif args.cmd == "export-openapi":
+        export_openapi(args.output)
 
 
 if __name__ == "__main__":
