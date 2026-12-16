@@ -119,3 +119,33 @@ def test_deploys_without_symptoms_are_context_and_do_not_stack() -> None:
     s3 = a.rank_candidates(three, downstream={}, onset=onset, external=set())[0][0]
     assert s1.kind == s3.kind == "deployment" and s1.score == s3.score
     assert {"E2", "E3", "E4"} <= set(s3.supporting_refs)
+
+
+def test_deploys_that_restore_an_earlier_version_are_not_a_cause() -> None:
+    # Observed in a local integration run: payment had a bad deploy, its rollback and a same-version
+    # re-deploy, then partner-api failed 12 minutes later. The rollback still earned payment the deploy
+    # bonus, which ranked it above the real cause.
+    onset = T0 + timedelta(minutes=30)
+    change = ev("D1", "deployment", "pay", 5, anomalous=False, previous_version="2.2.9", version="2.3.0")
+    rollback = ev("D2", "deployment", "pay", 8, anomalous=False, previous_version="2.3.0", version="2.2.9")
+    redeploy = ev("D3", "deployment", "pay", 18, anomalous=False, previous_version="2.2.9", version="2.2.9")
+    symptoms = [
+        ev("E1", "metric", "pay", 30, signal="error_rate"),
+        ev("E2", "metric", "partner", 30, signal="error_rate"),
+    ]
+
+    def top(deploys: list[a.EvidenceItem]) -> a.Candidate:
+        cands, _ = a.rank_candidates([*symptoms, *deploys], downstream={}, onset=onset, external={"partner"})
+        return cands[0]
+
+    # Rolled back to the version running before the change window, with or without a re-deploy.
+    for deploys in ([change, rollback], [change, rollback, redeploy]):
+        assert top(deploys).service == "partner"
+
+    # A re-deploy of the same version on its own changes nothing either.
+    assert top([redeploy]).service == "partner"
+
+    # A change that is still in place at onset keeps the bonus, as do deploys with unknown versions.
+    assert top([change]).service == "pay" and top([change]).kind == "deployment"
+    unknown = ev("D4", "deployment", "pay", 18, anomalous=False)
+    assert top([unknown]).kind == "deployment"
