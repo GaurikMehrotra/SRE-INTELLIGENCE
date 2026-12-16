@@ -214,6 +214,8 @@ services:
       SENTINEL_SERVICE_NAME: sentinel-worker-core
       PROMETHEUS_MULTIPROC_DIR: /tmp/prom
     command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "detection,correlation,actions", "-c", "4", "-n", "core@%h", "--loglevel=INFO"]
+    # The backend image's HEALTHCHECK probes the API's HTTP port, which a Celery process never opens.
+    healthcheck: {disable: true}
     depends_on:
       migrate: {condition: service_completed_successfully}
 
@@ -225,6 +227,8 @@ services:
       SENTINEL_SERVICE_NAME: sentinel-worker-ai
       PROMETHEUS_MULTIPROC_DIR: /tmp/prom
     command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "ai", "-c", "2", "-n", "ai@%h", "--loglevel=INFO"]
+    # The backend image's HEALTHCHECK probes the API's HTTP port, which a Celery process never opens.
+    healthcheck: {disable: true}
     depends_on:
       migrate: {condition: service_completed_successfully}
 
@@ -237,6 +241,8 @@ services:
       PROMETHEUS_MULTIPROC_DIR: /tmp/prom
     command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "maintenance,evaluation", "-c", "2", "-n", "maintenance@%h", "--loglevel=INFO"]
     volumes: [exports-data:/data/exports]
+    # The backend image's HEALTHCHECK probes the API's HTTP port, which a Celery process never opens.
+    healthcheck: {disable: true}
     depends_on:
       migrate: {condition: service_completed_successfully}
 
@@ -247,6 +253,8 @@ services:
       <<: *backend-env
       SENTINEL_SERVICE_NAME: sentinel-beat
     command: ["celery", "-A", "app.workers.celery_app", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
+    # The backend image's HEALTHCHECK probes the API's HTTP port, which a Celery process never opens.
+    healthcheck: {disable: true}
     depends_on:
       migrate: {condition: service_completed_successfully}
 
