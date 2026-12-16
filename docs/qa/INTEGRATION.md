@@ -1,6 +1,6 @@
 # Integration test against a real observability stack (Phase 19)
 
-Date: 2026-12-10. Branch `claude/sentinel-platform`. This run used real Prometheus, Alertmanager, Loki, Tempo and
+Date: 2026-12-10. Branch `archive/sentinel-platform`. This run used real Prometheus, Alertmanager, Loki, Tempo and
 OpenTelemetry Collector binaries, the real SENTINEL API, Celery worker and beat, PostgreSQL 16, Redis, and the
 seven demo services with the load generator (8 requests/s) and chaos controller. Docker was not available, so
 every component ran natively in one Linux container (4 vCPU, 16 GB, shared).

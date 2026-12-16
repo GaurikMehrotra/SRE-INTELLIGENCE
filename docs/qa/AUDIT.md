@@ -1,6 +1,6 @@
 # Implementation audit and defect report (Phase 16)
 
-Audit date: 2026-12-10. Scope: the `claude/sentinel-platform` branch — backend, frontend, demo services,
+Audit date: 2026-12-10. Scope: the `archive/sentinel-platform` branch — backend, frontend, demo services,
 migrations, workers, CI, Docker/Terraform configuration and documentation. Every finding below was
 reproduced. Every fix was verified by a test that fails without the fix and passes with it, unless noted.
 

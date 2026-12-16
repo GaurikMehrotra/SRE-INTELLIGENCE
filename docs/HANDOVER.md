@@ -123,5 +123,5 @@ All application secrets (JWT, Fernet keys, DB passwords, integration tokens) are
 - AWS: [deployment/AWS.md](deployment/AWS.md)
 - Security checklist: [security/SECURITY_CHECKLIST.md](security/SECURITY_CHECKLIST.md)
 
-Commit history on branch `claude/sentinel-platform` has one commit per phase group, followed by the handover
+Commit history on branch `archive/sentinel-platform` has one commit per phase group, followed by the handover
 fixes; see `git log --oneline`.

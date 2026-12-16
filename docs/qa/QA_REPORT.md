@@ -1,6 +1,6 @@
 # QA report: final validation (Phases 16–22)
 
-Date: 2026-12-10. Branch `claude/sentinel-platform`. Every number below comes from a run recorded in this
+Date: 2026-12-10. Branch `archive/sentinel-platform`. Every number below comes from a run recorded in this
 repository or in CI. Nothing is estimated or extrapolated, and nothing here is a certification.
 
 | Area | Document |
