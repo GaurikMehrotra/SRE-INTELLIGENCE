@@ -164,6 +164,31 @@ class Candidate:
 RESOURCE_SIGNALS = {"cpu_usage", "memory_utilization", "db_connections_saturation", "queue_depth"}
 
 
+def _restores_earlier_version(
+    newest_first: list[EvidenceItem], onset: datetime | None
+) -> EvidenceItem | None:
+    """The latest deploy before onset, if it put back code that was already running: a rollback to the
+    version in place before the change window, or a re-deploy of the same version. Such a deploy adds
+    nothing new, so neither it nor the change it undid can explain a fault that starts afterwards.
+    Unknown versions return None, which keeps the usual deployment bonus."""
+    if onset is None:
+        return None
+    window = [
+        d for d in newest_first if d.occurred_at and 0 <= (onset - d.occurred_at).total_seconds() <= 1800
+    ]
+    if not window:
+        return None
+    latest, oldest = window[0], window[-1]
+    version = latest.data.get("version")
+    if not version:
+        return None
+    if version == latest.data.get("previous_version"):
+        return latest
+    if len(window) > 1 and version == oldest.data.get("previous_version"):
+        return latest
+    return None
+
+
 def rank_candidates(
     evidence: list[EvidenceItem],
     *,
@@ -244,11 +269,20 @@ def rank_candidates(
         deploys = [i for i in items if i.kind == "deployment"]
         deploy_refs = {d.ref for d in deploys}
         suspect_deploy = False
-        for d in sorted(
+        newest_first = sorted(
             deploys, key=lambda i: i.occurred_at.timestamp() if i.occurred_at else 0.0, reverse=True
-        ):
+        )
+        restored = _restores_earlier_version(newest_first, onset)
+        if restored:
+            rationale.append(
+                f"latest deployment [{restored.ref}] {restored.title} restored a version that was already "
+                "running, so recent deploys are not counted as a cause"
+            )
+        for d in newest_first:
             if onset and d.occurred_at:
                 lead = (onset - d.occurred_at).total_seconds()
+                if 0 <= lead <= 1800 and restored:
+                    continue
                 if 0 <= lead <= 1800:
                     # One bonus per service: a deploy, its rollback and a re-deploy are one change window,
                     # not three independent pieces of evidence.
