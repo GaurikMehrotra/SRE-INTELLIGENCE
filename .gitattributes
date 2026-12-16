@@ -1,0 +1,10 @@
+# Keep LF line endings in the working tree on every OS. The shell scripts, Dockerfiles and configs here run
+# inside Linux containers, where CRLF breaks them (for example, the Postgres init script).
+* text=auto eol=lf
+
+# Binary files: never convert.
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff binary
+*.woff2 binary
