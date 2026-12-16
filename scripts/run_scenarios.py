@@ -78,14 +78,30 @@ class Sentinel:
             (m["org_id"] for m in me["memberships"] if m["org_slug"] == "demo"), ""
         )
 
+    def _send(self, method: str, path: str, **kw: Any) -> httpx.Response:
+        for attempt in range(3):
+            try:
+                return self.c.request(method, f"/orgs/{self.org}{path}", **kw)
+            except httpx.ConnectError:
+                # Nothing reached the server, so any method may be retried.
+                if attempt == 2:
+                    raise
+            except httpx.RemoteProtocolError:
+                # Polling every 5 s races uvicorn's 5 s keep-alive timeout: the server can close
+                # the idle connection just as it is reused. Only reads are safe to send again.
+                if method != "GET" or attempt == 2:
+                    raise
+            time.sleep(1)
+        raise AssertionError("unreachable")
+
     def req(self, method: str, path: str, **kw: Any) -> httpx.Response:
-        r = self.c.request(method, f"/orgs/{self.org}{path}", **kw)
+        r = self._send(method, path, **kw)
         if (
             r.status_code == 401
         ):  # access token expired during a long run: rotate it once, no new login
             self.c.post("/auth/refresh").raise_for_status()
             self.c.headers["X-CSRF-Token"] = self.c.cookies.get("sentinel_csrf") or ""
-            r = self.c.request(method, f"/orgs/{self.org}{path}", **kw)
+            r = self._send(method, path, **kw)
         return r
 
     def items(self, path: str) -> list[dict[str, Any]]:
