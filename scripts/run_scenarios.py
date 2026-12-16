@@ -86,9 +86,10 @@ class Sentinel:
                 # Nothing reached the server, so any method may be retried.
                 if attempt == 2:
                     raise
-            except httpx.RemoteProtocolError:
+            except (httpx.RemoteProtocolError, httpx.ReadTimeout):
                 # Polling every 5 s races uvicorn's 5 s keep-alive timeout: the server can close
-                # the idle connection just as it is reused. Only reads are safe to send again.
+                # the idle connection just as it is reused. An overloaded laptop can also leave a
+                # read unanswered past the client timeout. Only reads are safe to send again.
                 if method != "GET" or attempt == 2:
                     raise
             time.sleep(1)
